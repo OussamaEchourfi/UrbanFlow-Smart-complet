@@ -1,0 +1,10 @@
+spring:
+  jpa:
+    show-sql: false
+
+logging:
+  level:
+    root: WARN
+    com.urbanflow.roadnetwork: INFO
+    org.flywaydb: INFO
+    org.springframework.boot: INFO

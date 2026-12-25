@@ -13,3 +13,8 @@ services:
   ai-inference:
     ports:
       - "8000:8000"
+
+  # Développement local uniquement : accès direct à road-network-service depuis Windows
+  road-network-service:
+    ports:
+      - "8081:8081"
