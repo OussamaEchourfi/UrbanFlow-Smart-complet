@@ -1,0 +1,15 @@
+# =============================================================================
+# Surcharge pour le développement local uniquement (tests directs sous Windows).
+# IMPORTANT : ce fichier NE DOIT PAS être utilisé lors de la démonstration finale
+# (lancer avec `docker compose -f docker-compose.yml up -d`), où seule
+# l'API Gateway (port 8080) est publiée vers l'hôte.
+# =============================================================================
+
+services:
+  postgres:
+    ports:
+      - "5432:5432"
+
+  ai-inference:
+    ports:
+      - "8000:8000"

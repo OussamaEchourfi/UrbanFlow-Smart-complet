@@ -1,0 +1,38 @@
+# Environnement
+.env
+
+# Données brutes PeMSD7
+data/*.csv
+!data/.gitkeep
+
+# Build Java / Maven
+target/
+
+# Frontend / Node.js
+node_modules/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+
+# Journaux
+*.log
+
+# IDE
+.idea/
+.vscode/
+
+# Fichiers volumineux de modèles / checkpoints
+# (les artefacts exportés existants du projet sont conservés)
+*.h5
+*.hdf5
+*.ckpt
+*.pt
+*.pth
+*.onnx
+*.pb
+*.safetensors
+*.keras
+!ai-inference/models/*.keras
+!urbanflow_smart/export/*.keras

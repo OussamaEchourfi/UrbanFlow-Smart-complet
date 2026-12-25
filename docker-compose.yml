@@ -1,0 +1,126 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      ROAD_NETWORK_DB_USER: ${ROAD_NETWORK_DB_USER}
+      ROAD_NETWORK_DB_PASSWORD: ${ROAD_NETWORK_DB_PASSWORD}
+      TRAFFIC_DATA_DB_USER: ${TRAFFIC_DATA_DB_USER}
+      TRAFFIC_DATA_DB_PASSWORD: ${TRAFFIC_DATA_DB_PASSWORD}
+      FORECAST_DB_USER: ${FORECAST_DB_USER}
+      FORECAST_DB_PASSWORD: ${FORECAST_DB_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    networks:
+      - urbanflow-net
+
+  ai-inference:
+    build: ./ai-inference
+    restart: unless-stopped
+    environment:
+      MODELS_DIR: /app/models
+    expose:
+      - "8000"
+    volumes:
+      # Le Dockerfile copie déjà ./models vers /app/models (MODELS_DIR=/app/models) ;
+      # le montage :ro garantit l'accès en lecture seule conformément à l'architecture cible.
+      - ./ai-inference/models:/app/models:ro
+    networks:
+      - urbanflow-net
+
+  # ===========================================================================
+  # Services prévus pour les étapes suivantes (désactivés pour l'instant)
+  # ===========================================================================
+
+  # road-network-service:
+  #   build: ./road-network-service
+  #   restart: unless-stopped
+  #   environment:
+  #     SPRING_PROFILES_ACTIVE: docker
+  #     SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB}
+  #     SPRING_DATASOURCE_USERNAME: ${ROAD_NETWORK_DB_USER}
+  #     SPRING_DATASOURCE_PASSWORD: ${ROAD_NETWORK_DB_PASSWORD}
+  #   expose:
+  #     - "8081"
+  #   depends_on:
+  #     postgres:
+  #       condition: service_healthy
+  #   networks:
+  #     - urbanflow-net
+
+  # traffic-data-service:
+  #   build: ./traffic-data-service
+  #   restart: unless-stopped
+  #   environment:
+  #     SPRING_PROFILES_ACTIVE: docker
+  #     SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB}
+  #     SPRING_DATASOURCE_USERNAME: ${TRAFFIC_DATA_DB_USER}
+  #     SPRING_DATASOURCE_PASSWORD: ${TRAFFIC_DATA_DB_PASSWORD}
+  #   expose:
+  #     - "8082"
+  #   volumes:
+  #     - ./data:/app/data:ro
+  #   depends_on:
+  #     postgres:
+  #       condition: service_healthy
+  #   networks:
+  #     - urbanflow-net
+
+  # traffic-forecast-service:
+  #   build: ./traffic-forecast-service
+  #   restart: unless-stopped
+  #   environment:
+  #     SPRING_PROFILES_ACTIVE: docker
+  #     SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB}
+  #     SPRING_DATASOURCE_USERNAME: ${FORECAST_DB_USER}
+  #     SPRING_DATASOURCE_PASSWORD: ${FORECAST_DB_PASSWORD}
+  #     AI_INFERENCE_BASE_URL: http://ai-inference:8000
+  #   expose:
+  #     - "8083"
+  #   depends_on:
+  #     postgres:
+  #       condition: service_healthy
+  #     ai-inference:
+  #       condition: service_started
+  #   networks:
+  #     - urbanflow-net
+
+  # api-gateway:
+  #   build: ./api-gateway
+  #   restart: unless-stopped
+  #   environment:
+  #     SPRING_PROFILES_ACTIVE: docker
+  #   ports:
+  #     - "8080:8080"
+  #   depends_on:
+  #     postgres:
+  #       condition: service_healthy
+  #   networks:
+  #     - urbanflow-net
+
+  # frontend:
+  #   build: ./frontend
+  #   restart: unless-stopped
+  #   expose:
+  #     - "3000"
+  #   depends_on:
+  #     - api-gateway
+  #   networks:
+  #     - urbanflow-net
+
+volumes:
+  pgdata:
+
+networks:
+  urbanflow-net:
+    driver: bridge
