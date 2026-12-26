@@ -1,0 +1,3320 @@
+{
+  "info": {
+    "_postman_id": "a1b2c3d4-5678-4abc-9def-1234567890ef",
+    "name": "UrbanFlow Smart - Suite REST E2E",
+    "description": "Tests REST bout en bout à travers l'API Gateway (sécurité JWT, réseau routier, données, prévision, comparaison et traçabilité).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "00 - Santé et authentification",
+      "item": [
+        {
+          "name": "GET /actuator/health -> 200 UP",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/actuator/health",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "actuator",
+                "health"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 et status UP', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().status).to.eql('UP');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /api/auth/login mauvais mot de passe -> 401 INVALID_CREDENTIALS",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"username\": \"{{adminUsername}}\", \"password\": \"wrong-password-123\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 401', function () { pm.response.to.have.status(401); });",
+                  "pm.test('ErrorResponse complet sans stack trace', function () {",
+                  "  const j = pm.response.json();",
+                  "  pm.expect(j).to.have.all.keys('timestamp', 'status', 'code', 'message', 'path', 'traceId');",
+                  "  pm.expect(j.status).to.eql(401);",
+                  "  pm.expect(j.traceId).to.be.a('string').and.not.empty;",
+                  "  pm.expect(j.message).to.be.a('string').and.not.empty;",
+                  "  const rawTxt = pm.response.text();pm.expect(rawTxt).to.not.include('Exception');pm.expect(rawTxt).to.not.include('at com.urbanflow');pm.expect(rawTxt).to.not.include('stackTrace');",
+                  "});",
+                  "pm.test('Code erreur = INVALID_CREDENTIALS', function () { pm.expect(pm.response.json().code).to.eql('INVALID_CREDENTIALS'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /api/auth/login admin -> 200 ADMIN",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"username\": \"{{adminUsername}}\", \"password\": \"{{adminPassword}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Login ADMIN 200 et jeton stocké', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const j = pm.response.json();",
+                  "  pm.expect(j.role).to.eql('ADMIN');",
+                  "  pm.expect(j.tokenType).to.eql('Bearer');",
+                  "  pm.expect(j.accessToken).to.be.a('string').and.not.empty;",
+                  "  pm.collectionVariables.set('adminToken', j.accessToken);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /api/auth/me (admin) -> 200",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "me"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('/me ADMIN cohérent', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const j = pm.response.json();",
+                  "  pm.expect(j.username).to.eql(pm.environment.get('adminUsername'));",
+                  "  pm.expect(j.role).to.eql('ADMIN');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /api/auth/login analyste -> 200 ANALYSTE",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"username\": \"{{analystUsername}}\", \"password\": \"{{analystPassword}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Login ANALYSTE 200 et jeton stocké', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const j = pm.response.json();",
+                  "  pm.expect(j.role).to.eql('ANALYSTE');",
+                  "  pm.expect(j.accessToken).to.be.a('string').and.not.empty;",
+                  "  pm.collectionVariables.set('analystToken', j.accessToken);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /api/auth/me (analyste) -> 200",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{analystToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "me"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('/me ANALYSTE cohérent', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const j = pm.response.json();",
+                  "  pm.expect(j.username).to.eql(pm.environment.get('analystUsername'));",
+                  "  pm.expect(j.role).to.eql('ANALYSTE');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /api/auth/login corps vide -> 400 VALIDATION_ERROR",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', function () { pm.response.to.have.status(400); });",
+                  "pm.test('ErrorResponse complet sans stack trace', function () {",
+                  "  const j = pm.response.json();",
+                  "  pm.expect(j).to.have.all.keys('timestamp', 'status', 'code', 'message', 'path', 'traceId');",
+                  "  pm.expect(j.status).to.eql(400);",
+                  "  pm.expect(j.traceId).to.be.a('string').and.not.empty;",
+                  "  pm.expect(j.message).to.be.a('string').and.not.empty;",
+                  "  const rawTxt = pm.response.text();pm.expect(rawTxt).to.not.include('Exception');pm.expect(rawTxt).to.not.include('at com.urbanflow');pm.expect(rawTxt).to.not.include('stackTrace');",
+                  "});",
+                  "pm.test('Code erreur = VALIDATION_ERROR', function () { pm.expect(pm.response.json().code).to.eql('VALIDATION_ERROR'); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "01 - Sécurité (matrice des droits)",
+      "item": [
+        {
+          "name": "Sans jeton GET /api/sensors -> 401",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/sensors",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "sensors"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 401', function () { pm.response.to.have.status(401); });",
+                  "pm.test('ErrorResponse complet sans stack trace', function () {",
+                  "  const j = pm.response.json();",
+                  "  pm.expect(j).to.have.all.keys('timestamp', 'status', 'code', 'message', 'path', 'traceId');",
+                  "  pm.expect(j.status).to.eql(401);",
+                  "  pm.expect(j.traceId).to.be.a('string').and.not.empty;",
+                  "  pm.expect(j.message).to.be.a('string').and.not.empty;",
+                  "  const rawTxt = pm.response.text();pm.expect(rawTxt).to.not.include('Exception');pm.expect(rawTxt).to.not.include('at com.urbanflow');pm.expect(rawTxt).to.not.include('stackTrace');",
+                  "});",
+                  "pm.test('Code erreur = UNAUTHORIZED', function () { pm.expect(pm.response.json().code).to.eql('UNAUTHORIZED'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sans jeton GET /api/graph -> 401",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/graph",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "graph"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 401', function () { pm.response.to.have.status(401); });",
+                  "pm.test('ErrorResponse complet sans stack trace', function () {",
+                  "  const j = pm.response.json();",
+                  "  pm.expect(j).to.have.all.keys('timestamp', 'status', 'code', 'message', 'path', 'traceId');",
+                  "  pm.expect(j.status).to.eql(401);",
+                  "  pm.expect(j.traceId).to.be.a('string').and.not.empty;",
+                  "  pm.expect(j.message).to.be.a('string').and.not.empty;",
+                  "  const rawTxt = pm.response.text();pm.expect(rawTxt).to.not.include('Exception');pm.expect(rawTxt).to.not.include('at com.urbanflow');pm.expect(rawTxt).to.not.include('stackTrace');",
+                  "});",
+                  "pm.test('Code erreur = UNAUTHORIZED', function () { pm.expect(pm.response.json().code).to.eql('UNAUTHORIZED'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sans jeton GET /api/observations/summary -> 401",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/observations/summary",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "observations",
+                "summary"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 401', function () { pm.response.to.have.status(401); });",
+                  "pm.test('ErrorResponse complet sans stack trace', function () {",
+                  "  const j = pm.response.json();",
+                  "  pm.expect(j).to.have.all.keys('timestamp', 'status', 'code', 'message', 'path', 'traceId');",
+                  "  pm.expect(j.status).to.eql(401);",
+                  "  pm.expect(j.traceId).to.be.a('string').and.not.empty;",
+                  "  pm.expect(j.message).to.be.a('string').and.not.empty;",
+                  "  const rawTxt = pm.response.text();pm.expect(rawTxt).to.not.include('Exception');pm.expect(rawTxt).to.not.include('at com.urbanflow');pm.expect(rawTxt).to.not.include('stackTrace');",
+                  "});",
+                  "pm.test('Code erreur = UNAUTHORIZED', function () { pm.expect(pm.response.json().code).to.eql('UNAUTHORIZED'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sans jeton POST /api/predictions -> 401",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/predictions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "predictions"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"sensorId\": 1}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 401', function () { pm.response.to.have.status(401); });",
+                  "pm.test('ErrorResponse complet sans stack trace', function () {",
+                  "  const j = pm.response.json();",
+                  "  pm.expect(j).to.have.all.keys('timestamp', 'status', 'code', 'message', 'path', 'traceId');",
+                  "  pm.expect(j.status).to.eql(401);",
+                  "  pm.expect(j.traceId).to.be.a('string').and.not.empty;",
+                  "  pm.expect(j.message).to.be.a('string').and.not.empty;",
+                  "  const rawTxt = pm.response.text();pm.expect(rawTxt).to.not.include('Exception');pm.expect(rawTxt).to.not.include('at com.urbanflow');pm.expect(rawTxt).to.not.include('stackTrace');",
+                  "});",
+                  "pm.test('Code erreur = UNAUTHORIZED', function () { pm.expect(pm.response.json().code).to.eql('UNAUTHORIZED'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sans jeton GET /api/data/imports -> 401",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/data/imports",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "data",
+                "imports"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 401', function () { pm.response.to.have.status(401); });",
+                  "pm.test('ErrorResponse complet sans stack trace', function () {",
+                  "  const j = pm.response.json();",
+                  "  pm.expect(j).to.have.all.keys('timestamp', 'status', 'code', 'message', 'path', 'traceId');",
+                  "  pm.expect(j.status).to.eql(401);",
+                  "  pm.expect(j.traceId).to.be.a('string').and.not.empty;",
+                  "  pm.expect(j.message).to.be.a('string').and.not.empty;",
+                  "  const rawTxt = pm.response.text();pm.expect(rawTxt).to.not.include('Exception');pm.expect(rawTxt).to.not.include('at com.urbanflow');pm.expect(rawTxt).to.not.include('stackTrace');",
+                  "});",
+                  "pm.test('Code erreur = UNAUTHORIZED', function () { pm.expect(pm.response.json().code).to.eql('UNAUTHORIZED'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Jeton invalide Bearer abc -> 401",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer abc"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/sensors",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "sensors"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 401', function () { pm.response.to.have.status(401); });",
+                  "pm.test('ErrorResponse complet sans stack trace', function () {",
+                  "  const j = pm.response.json();",
+                  "  pm.expect(j).to.have.all.keys('timestamp', 'status', 'code', 'message', 'path', 'traceId');",
+                  "  pm.expect(j.status).to.eql(401);",
+                  "  pm.expect(j.traceId).to.be.a('string').and.not.empty;",
+                  "  pm.expect(j.message).to.be.a('string').and.not.empty;",
+                  "  const rawTxt = pm.response.text();pm.expect(rawTxt).to.not.include('Exception');pm.expect(rawTxt).to.not.include('at com.urbanflow');pm.expect(rawTxt).to.not.include('stackTrace');",
+                  "});",
+                  "pm.test('Code erreur = UNAUTHORIZED', function () { pm.expect(pm.response.json().code).to.eql('UNAUTHORIZED'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "ANALYSTE POST /api/sensors -> 403",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{analystToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/sensors",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "sensors"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"externalId\": 999}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 403', function () { pm.response.to.have.status(403); });",
+                  "pm.test('ErrorResponse complet sans stack trace', function () {",
+                  "  const j = pm.response.json();",
+                  "  pm.expect(j).to.have.all.keys('timestamp', 'status', 'code', 'message', 'path', 'traceId');",
+                  "  pm.expect(j.status).to.eql(403);",
+                  "  pm.expect(j.traceId).to.be.a('string').and.not.empty;",
+                  "  pm.expect(j.message).to.be.a('string').and.not.empty;",
+                  "  const rawTxt = pm.response.text();pm.expect(rawTxt).to.not.include('Exception');pm.expect(rawTxt).to.not.include('at com.urbanflow');pm.expect(rawTxt).to.not.include('stackTrace');",
+                  "});",
+                  "pm.test('Code erreur = FORBIDDEN', function () { pm.expect(pm.response.json().code).to.eql('FORBIDDEN'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "ANALYSTE DELETE /api/sensors/1 -> 403",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{analystToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/sensors/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "sensors",
+                "1"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 403', function () { pm.response.to.have.status(403); });",
+                  "pm.test('ErrorResponse complet sans stack trace', function () {",
+                  "  const j = pm.response.json();",
+                  "  pm.expect(j).to.have.all.keys('timestamp', 'status', 'code', 'message', 'path', 'traceId');",
+                  "  pm.expect(j.status).to.eql(403);",
+                  "  pm.expect(j.traceId).to.be.a('string').and.not.empty;",
+                  "  pm.expect(j.message).to.be.a('string').and.not.empty;",
+                  "  const rawTxt = pm.response.text();pm.expect(rawTxt).to.not.include('Exception');pm.expect(rawTxt).to.not.include('at com.urbanflow');pm.expect(rawTxt).to.not.include('stackTrace');",
+                  "});",
+                  "pm.test('Code erreur = FORBIDDEN', function () { pm.expect(pm.response.json().code).to.eql('FORBIDDEN'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "ANALYSTE POST /api/edges -> 403",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{analystToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/edges",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "edges"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"sourceId\": 1, \"targetId\": 2, \"distance\": 100}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 403', function () { pm.response.to.have.status(403); });",
+                  "pm.test('ErrorResponse complet sans stack trace', function () {",
+                  "  const j = pm.response.json();",
+                  "  pm.expect(j).to.have.all.keys('timestamp', 'status', 'code', 'message', 'path', 'traceId');",
+                  "  pm.expect(j.status).to.eql(403);",
+                  "  pm.expect(j.traceId).to.be.a('string').and.not.empty;",
+                  "  pm.expect(j.message).to.be.a('string').and.not.empty;",
+                  "  const rawTxt = pm.response.text();pm.expect(rawTxt).to.not.include('Exception');pm.expect(rawTxt).to.not.include('at com.urbanflow');pm.expect(rawTxt).to.not.include('stackTrace');",
+                  "});",
+                  "pm.test('Code erreur = FORBIDDEN', function () { pm.expect(pm.response.json().code).to.eql('FORBIDDEN'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "ANALYSTE POST /api/graph/import -> 403",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{analystToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/graph/import",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "graph",
+                "import"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 403', function () { pm.response.to.have.status(403); });",
+                  "pm.test('ErrorResponse complet sans stack trace', function () {",
+                  "  const j = pm.response.json();",
+                  "  pm.expect(j).to.have.all.keys('timestamp', 'status', 'code', 'message', 'path', 'traceId');",
+                  "  pm.expect(j.status).to.eql(403);",
+                  "  pm.expect(j.traceId).to.be.a('string').and.not.empty;",
+                  "  pm.expect(j.message).to.be.a('string').and.not.empty;",
+                  "  const rawTxt = pm.response.text();pm.expect(rawTxt).to.not.include('Exception');pm.expect(rawTxt).to.not.include('at com.urbanflow');pm.expect(rawTxt).to.not.include('stackTrace');",
+                  "});",
+                  "pm.test('Code erreur = FORBIDDEN', function () { pm.expect(pm.response.json().code).to.eql('FORBIDDEN'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "ANALYSTE GET /api/data/imports -> 403",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{analystToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/data/imports",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "data",
+                "imports"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 403', function () { pm.response.to.have.status(403); });",
+                  "pm.test('ErrorResponse complet sans stack trace', function () {",
+                  "  const j = pm.response.json();",
+                  "  pm.expect(j).to.have.all.keys('timestamp', 'status', 'code', 'message', 'path', 'traceId');",
+                  "  pm.expect(j.status).to.eql(403);",
+                  "  pm.expect(j.traceId).to.be.a('string').and.not.empty;",
+                  "  pm.expect(j.message).to.be.a('string').and.not.empty;",
+                  "  const rawTxt = pm.response.text();pm.expect(rawTxt).to.not.include('Exception');pm.expect(rawTxt).to.not.include('at com.urbanflow');pm.expect(rawTxt).to.not.include('stackTrace');",
+                  "});",
+                  "pm.test('Code erreur = FORBIDDEN', function () { pm.expect(pm.response.json().code).to.eql('FORBIDDEN'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "ANALYSTE POST /api/data/import -> 403",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{analystToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/data/import",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "data",
+                "import"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 403', function () { pm.response.to.have.status(403); });",
+                  "pm.test('ErrorResponse complet sans stack trace', function () {",
+                  "  const j = pm.response.json();",
+                  "  pm.expect(j).to.have.all.keys('timestamp', 'status', 'code', 'message', 'path', 'traceId');",
+                  "  pm.expect(j.status).to.eql(403);",
+                  "  pm.expect(j.traceId).to.be.a('string').and.not.empty;",
+                  "  pm.expect(j.message).to.be.a('string').and.not.empty;",
+                  "  const rawTxt = pm.response.text();pm.expect(rawTxt).to.not.include('Exception');pm.expect(rawTxt).to.not.include('at com.urbanflow');pm.expect(rawTxt).to.not.include('stackTrace');",
+                  "});",
+                  "pm.test('Code erreur = FORBIDDEN', function () { pm.expect(pm.response.json().code).to.eql('FORBIDDEN'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "ANALYSTE GET /api/sensors?size=3 -> 200",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{analystToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/sensors?size=3",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "sensors"
+              ],
+              "query": [
+                {
+                  "key": "size",
+                  "value": "3"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 et 3 capteurs', function () { pm.response.to.have.status(200); pm.expect(pm.response.json().content.length).to.eql(3); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "ANALYSTE GET /api/graph -> 200",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{analystToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/graph",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "graph"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "ANALYSTE GET /api/predictions -> 200",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{analystToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/predictions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "predictions"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "ADMIN GET /api/data/imports -> 200",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/data/imports",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "data",
+                "imports"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "ADMIN hérite ANALYSTE GET /api/graph -> 200",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/graph",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "graph"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Route inconnue avec jeton -> 404 ROUTE_NOT_FOUND",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{analystToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/inconnu",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "inconnu"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404', function () { pm.response.to.have.status(404); });",
+                  "pm.test('ErrorResponse complet sans stack trace', function () {",
+                  "  const j = pm.response.json();",
+                  "  pm.expect(j).to.have.all.keys('timestamp', 'status', 'code', 'message', 'path', 'traceId');",
+                  "  pm.expect(j.status).to.eql(404);",
+                  "  pm.expect(j.traceId).to.be.a('string').and.not.empty;",
+                  "  pm.expect(j.message).to.be.a('string').and.not.empty;",
+                  "  const rawTxt = pm.response.text();pm.expect(rawTxt).to.not.include('Exception');pm.expect(rawTxt).to.not.include('at com.urbanflow');pm.expect(rawTxt).to.not.include('stackTrace');",
+                  "});",
+                  "pm.test('Code erreur = ROUTE_NOT_FOUND', function () { pm.expect(pm.response.json().code).to.eql('ROUTE_NOT_FOUND'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Anti-usurpation X-Auth-User: hacker -> requestedBy == analyste",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{analystToken}}"
+              },
+              {
+                "key": "X-Auth-User",
+                "value": "hacker"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/predictions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "predictions"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"sensorId\": 1, \"modelType\": \"GCN_LSTM\", \"referenceTime\": \"2012-06-07T13:30:00Z\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201 et requestedBy forcé par le jeton', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "  pm.expect(pm.response.json().requestedBy).to.eql(pm.environment.get('analystUsername'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "02 - Réseau routier (road-network-service)",
+      "item": [
+        {
+          "name": "GET /api/sensors?size=500 -> 50 capteurs triés par externalId",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{analystToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/sensors?size=500",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "sensors"
+              ],
+              "query": [
+                {
+                  "key": "size",
+                  "value": "500"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('50 capteurs id 1..50 triés par externalId croissant (9, 18, 20)', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const j = pm.response.json();",
+                  "  pm.expect(j.totalElements).to.eql(50);",
+                  "  pm.expect(j.content.length).to.eql(50);",
+                  "  pm.expect(j.content[0].externalId).to.eql(9);",
+                  "  pm.expect(j.content[1].externalId).to.eql(18);",
+                  "  pm.expect(j.content[2].externalId).to.eql(20);",
+                  "  for (let i = 0; i < 50; i++) {",
+                  "    pm.expect(j.content[i].id).to.eql(i + 1);",
+                  "    if (i > 0) pm.expect(j.content[i].externalId).to.be.above(j.content[i - 1].externalId);",
+                  "  }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /api/sensors/1 -> externalId 9",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{analystToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/sensors/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "sensors",
+                "1"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Capteur 1 = externalId 9', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().externalId).to.eql(9);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /api/sensors/9999 -> 404 SENSOR_NOT_FOUND",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{analystToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/sensors/9999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "sensors",
+                "9999"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404', function () { pm.response.to.have.status(404); });",
+                  "pm.test('ErrorResponse complet sans stack trace', function () {",
+                  "  const j = pm.response.json();",
+                  "  pm.expect(j).to.have.all.keys('timestamp', 'status', 'code', 'message', 'path', 'traceId');",
+                  "  pm.expect(j.status).to.eql(404);",
+                  "  pm.expect(j.traceId).to.be.a('string').and.not.empty;",
+                  "  pm.expect(j.message).to.be.a('string').and.not.empty;",
+                  "  const rawTxt = pm.response.text();pm.expect(rawTxt).to.not.include('Exception');pm.expect(rawTxt).to.not.include('at com.urbanflow');pm.expect(rawTxt).to.not.include('stackTrace');",
+                  "});",
+                  "pm.test('Code erreur = SENSOR_NOT_FOUND', function () { pm.expect(pm.response.json().code).to.eql('SENSOR_NOT_FOUND'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /api/graph -> 50 capteurs, 456 arêtes, poids [0.5, 1]",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{analystToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/graph",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "graph"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Graphe conforme (50 capteurs, 456 arêtes, sans boucle)', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const j = pm.response.json();",
+                  "  pm.expect(j.sensors.length).to.eql(50);",
+                  "  pm.expect(j.edges.length).to.eql(456);",
+                  "  for (const e of j.edges) {",
+                  "    pm.expect(e.sourceId).to.not.eql(e.targetId);",
+                  "    pm.expect(e.weight).to.be.at.least(0.5).and.at.most(1.0);",
+                  "  }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /api/sensors/1/neighbors -> 10 voisins triés par distance",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{analystToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/sensors/1/neighbors",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "sensors",
+                "1",
+                "neighbors"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Capteur 1 : 10 voisins triés par distance croissante', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const arr = pm.response.json();",
+                  "  pm.expect(arr.length).to.eql(10);",
+                  "  for (let i = 1; i < arr.length; i++) {",
+                  "    pm.expect(arr[i].distance).to.be.at.least(arr[i - 1].distance);",
+                  "  }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /api/sensors/43/neighbors (isolé) -> []",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{analystToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/sensors/43/neighbors",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "sensors",
+                "43",
+                "neighbors"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Capteur isolé 43 -> tableau vide', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json()).to.eql([]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /api/graph/adjacency -> matrice 50x50 symétrique",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{analystToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/graph/adjacency",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "graph",
+                "adjacency"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Adjacence 50x50 symétrique et diagonale > 0 (a[42][42] == 1.0)', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const j = pm.response.json();",
+                  "  pm.expect(j.normalization).to.eql('symmetric');",
+                  "  const v = j.values;",
+                  "  pm.expect(v.length).to.eql(50);",
+                  "  pm.expect(v[42][42]).to.eql(1.0);",
+                  "  for (let i = 0; i < 50; i++) {",
+                  "    pm.expect(v[i].length).to.eql(50);",
+                  "    pm.expect(v[i][i]).to.be.above(0);",
+                  "    for (let k = i + 1; k < 50; k++) {",
+                  "      pm.expect(Math.abs(v[i][k] - v[k][i])).to.be.below(1e-9);",
+                  "    }",
+                  "  }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "ADMIN POST /api/sensors externalId=9 -> 409 SENSOR_ALREADY_EXISTS",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/sensors",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "sensors"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"externalId\": 9, \"name\": \"DoublonTest\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 409', function () { pm.response.to.have.status(409); });",
+                  "pm.test('ErrorResponse complet sans stack trace', function () {",
+                  "  const j = pm.response.json();",
+                  "  pm.expect(j).to.have.all.keys('timestamp', 'status', 'code', 'message', 'path', 'traceId');",
+                  "  pm.expect(j.status).to.eql(409);",
+                  "  pm.expect(j.traceId).to.be.a('string').and.not.empty;",
+                  "  pm.expect(j.message).to.be.a('string').and.not.empty;",
+                  "  const rawTxt = pm.response.text();pm.expect(rawTxt).to.not.include('Exception');pm.expect(rawTxt).to.not.include('at com.urbanflow');pm.expect(rawTxt).to.not.include('stackTrace');",
+                  "});",
+                  "pm.test('Code erreur = SENSOR_ALREADY_EXISTS', function () { pm.expect(pm.response.json().code).to.eql('SENSOR_ALREADY_EXISTS'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "ADMIN POST /api/edges sourceId == targetId -> 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/edges",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "edges"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"sourceId\": 1, \"targetId\": 1, \"distance\": 100}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', function () { pm.response.to.have.status(400); });",
+                  "pm.test('ErrorResponse complet sans stack trace', function () {",
+                  "  const j = pm.response.json();",
+                  "  pm.expect(j).to.have.all.keys('timestamp', 'status', 'code', 'message', 'path', 'traceId');",
+                  "  pm.expect(j.status).to.eql(400);",
+                  "  pm.expect(j.traceId).to.be.a('string').and.not.empty;",
+                  "  pm.expect(j.message).to.be.a('string').and.not.empty;",
+                  "  const rawTxt = pm.response.text();pm.expect(rawTxt).to.not.include('Exception');pm.expect(rawTxt).to.not.include('at com.urbanflow');pm.expect(rawTxt).to.not.include('stackTrace');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "ADMIN POST /api/edges capteur 9999 -> 404 SENSOR_NOT_FOUND",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/edges",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "edges"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"sourceId\": 1, \"targetId\": 9999, \"distance\": 100}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404', function () { pm.response.to.have.status(404); });",
+                  "pm.test('ErrorResponse complet sans stack trace', function () {",
+                  "  const j = pm.response.json();",
+                  "  pm.expect(j).to.have.all.keys('timestamp', 'status', 'code', 'message', 'path', 'traceId');",
+                  "  pm.expect(j.status).to.eql(404);",
+                  "  pm.expect(j.traceId).to.be.a('string').and.not.empty;",
+                  "  pm.expect(j.message).to.be.a('string').and.not.empty;",
+                  "  const rawTxt = pm.response.text();pm.expect(rawTxt).to.not.include('Exception');pm.expect(rawTxt).to.not.include('at com.urbanflow');pm.expect(rawTxt).to.not.include('stackTrace');",
+                  "});",
+                  "pm.test('Code erreur = SENSOR_NOT_FOUND', function () { pm.expect(pm.response.json().code).to.eql('SENSOR_NOT_FOUND'); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "03 - Données de trafic (traffic-data-service)",
+      "item": [
+        {
+          "name": "GET /api/observations/summary -> 200",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{analystToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/observations/summary",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "observations",
+                "summary"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Summary PeMSD7 conforme', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const j = pm.response.json();",
+                  "  pm.expect(j.minTimestamp).to.eql('2012-05-01T00:00:00Z');",
+                  "  pm.expect(Date.parse(j.maxTimestamp)).to.be.at.least(Date.parse('2012-06-13T23:55:00Z'));",
+                  "  pm.expect(j.sensorCount).to.eql(50);",
+                  "  pm.expect(j.stepMinutes).to.eql(5);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /api/observations/1 (4 points, 1er = 40.9)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{analystToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/observations/1?from=2012-05-01T00:00:00Z&to=2012-05-01T00:15:00Z",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "observations",
+                "1"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "2012-05-01T00:00:00Z"
+                },
+                {
+                  "key": "to",
+                  "value": "2012-05-01T00:15:00Z"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('4 observations dont la première vaut 40.9', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const j = pm.response.json();",
+                  "  pm.expect(j.content.length).to.eql(4);",
+                  "  pm.expect(j.content[0].speed).to.eql(40.9);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /api/observations/1 from > to -> 400",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{analystToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/observations/1?from=2012-05-02T00:00:00Z&to=2012-05-01T00:00:00Z",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "observations",
+                "1"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "2012-05-02T00:00:00Z"
+                },
+                {
+                  "key": "to",
+                  "value": "2012-05-01T00:00:00Z"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', function () { pm.response.to.have.status(400); });",
+                  "pm.test('ErrorResponse complet sans stack trace', function () {",
+                  "  const j = pm.response.json();",
+                  "  pm.expect(j).to.have.all.keys('timestamp', 'status', 'code', 'message', 'path', 'traceId');",
+                  "  pm.expect(j.status).to.eql(400);",
+                  "  pm.expect(j.traceId).to.be.a('string').and.not.empty;",
+                  "  pm.expect(j.message).to.be.a('string').and.not.empty;",
+                  "  const rawTxt = pm.response.text();pm.expect(rawTxt).to.not.include('Exception');pm.expect(rawTxt).to.not.include('at com.urbanflow');pm.expect(rawTxt).to.not.include('stackTrace');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /api/observations/window?size=48&end=2012-06-07T13:30:00Z -> 48x50 valide",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{analystToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/observations/window?size=48&end=2012-06-07T13:30:00Z",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "observations",
+                "window"
+              ],
+              "query": [
+                {
+                  "key": "size",
+                  "value": "48"
+                },
+                {
+                  "key": "end",
+                  "value": "2012-06-07T13:30:00Z"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Fenêtre 48x50 croissante et bornée (0 < speed <= 100)', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const j = pm.response.json();",
+                  "  pm.expect(j.size).to.eql(48);",
+                  "  pm.expect(j.timestamps.length).to.eql(48);",
+                  "  pm.expect(j.sensorIds.length).to.eql(50);",
+                  "  for (let s = 0; s < 50; s++) pm.expect(j.sensorIds[s]).to.eql(s + 1);",
+                  "  for (let t = 1; t < 48; t++) {",
+                  "    pm.expect(Date.parse(j.timestamps[t]) - Date.parse(j.timestamps[t - 1])).to.eql(5 * 60 * 1000);",
+                  "  }",
+                  "  pm.expect(j.values.length).to.eql(48);",
+                  "  for (const row of j.values) {",
+                  "    pm.expect(row.length).to.eql(50);",
+                  "    for (const v of row) {",
+                  "      pm.expect(v).to.be.above(0).and.at.most(100);",
+                  "    }",
+                  "  }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /api/observations/window?size=0 -> 400 INVALID_WINDOW_SIZE",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{analystToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/observations/window?size=0",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "observations",
+                "window"
+              ],
+              "query": [
+                {
+                  "key": "size",
+                  "value": "0"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', function () { pm.response.to.have.status(400); });",
+                  "pm.test('ErrorResponse complet sans stack trace', function () {",
+                  "  const j = pm.response.json();",
+                  "  pm.expect(j).to.have.all.keys('timestamp', 'status', 'code', 'message', 'path', 'traceId');",
+                  "  pm.expect(j.status).to.eql(400);",
+                  "  pm.expect(j.traceId).to.be.a('string').and.not.empty;",
+                  "  pm.expect(j.message).to.be.a('string').and.not.empty;",
+                  "  const rawTxt = pm.response.text();pm.expect(rawTxt).to.not.include('Exception');pm.expect(rawTxt).to.not.include('at com.urbanflow');pm.expect(rawTxt).to.not.include('stackTrace');",
+                  "});",
+                  "pm.test('Code erreur = INVALID_WINDOW_SIZE', function () { pm.expect(pm.response.json().code).to.eql('INVALID_WINDOW_SIZE'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /api/observations/window?size=48&end=2012-05-01T00:00:00Z -> 409 WINDOW_INCOMPLETE",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{analystToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/observations/window?size=48&end=2012-05-01T00:00:00Z",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "observations",
+                "window"
+              ],
+              "query": [
+                {
+                  "key": "size",
+                  "value": "48"
+                },
+                {
+                  "key": "end",
+                  "value": "2012-05-01T00:00:00Z"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 409', function () { pm.response.to.have.status(409); });",
+                  "pm.test('ErrorResponse complet sans stack trace', function () {",
+                  "  const j = pm.response.json();",
+                  "  pm.expect(j).to.have.all.keys('timestamp', 'status', 'code', 'message', 'path', 'traceId');",
+                  "  pm.expect(j.status).to.eql(409);",
+                  "  pm.expect(j.traceId).to.be.a('string').and.not.empty;",
+                  "  pm.expect(j.message).to.be.a('string').and.not.empty;",
+                  "  const rawTxt = pm.response.text();pm.expect(rawTxt).to.not.include('Exception');pm.expect(rawTxt).to.not.include('at com.urbanflow');pm.expect(rawTxt).to.not.include('stackTrace');",
+                  "});",
+                  "pm.test('Code erreur = WINDOW_INCOMPLETE', function () { pm.expect(pm.response.json().code).to.eql('WINDOW_INCOMPLETE'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "ADMIN POST /api/data/import (import_mixed.csv) -> 201 COMPLETED 0/6",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/data/import",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "data",
+                "import"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": "fixtures/import_mixed.csv"
+                },
+                {
+                  "key": "format",
+                  "type": "text",
+                  "value": "CSV"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Import mixte : COMPLETED, totalRows=6, imported=0, rejected=6', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "  const j = pm.response.json();",
+                  "  pm.expect(j.status).to.eql('COMPLETED');",
+                  "  pm.expect(j.totalRows).to.eql(6);",
+                  "  pm.expect(j.importedRows).to.eql(0);",
+                  "  pm.expect(j.rejectedRows).to.eql(6);",
+                  "  pm.collectionVariables.set('importJobId', j.jobId);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "ADMIN GET /api/data/imports/{{importJobId}}/rejections -> 6 rejets",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/data/imports/{{importJobId}}/rejections",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "data",
+                "imports",
+                "{{importJobId}}",
+                "rejections"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Rejets détaillés présents (SPEED_OUT_OF_RANGE, UNKNOWN_SENSOR, INVALID_TIMESTAMP)', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const j = pm.response.json();",
+                  "  pm.expect(j.content.length).to.be.at.least(4);",
+                  "  const reasons = j.content.map(r => r.reason).join(' | ');",
+                  "  pm.expect(reasons).to.include('SPEED_OUT_OF_RANGE');",
+                  "  pm.expect(reasons).to.include('UNKNOWN_SENSOR');",
+                  "  pm.expect(reasons).to.include('INVALID_TIMESTAMP');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "ADMIN GET /api/data/imports/{{importJobId}} -> 200",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/data/imports/{{importJobId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "data",
+                "imports",
+                "{{importJobId}}"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); pm.expect(pm.response.json().jobId).to.eql(pm.collectionVariables.get('importJobId')); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "ADMIN GET /api/data/imports/999999 -> 404 IMPORT_NOT_FOUND",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/data/imports/999999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "data",
+                "imports",
+                "999999"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404', function () { pm.response.to.have.status(404); });",
+                  "pm.test('ErrorResponse complet sans stack trace', function () {",
+                  "  const j = pm.response.json();",
+                  "  pm.expect(j).to.have.all.keys('timestamp', 'status', 'code', 'message', 'path', 'traceId');",
+                  "  pm.expect(j.status).to.eql(404);",
+                  "  pm.expect(j.traceId).to.be.a('string').and.not.empty;",
+                  "  pm.expect(j.message).to.be.a('string').and.not.empty;",
+                  "  const rawTxt = pm.response.text();pm.expect(rawTxt).to.not.include('Exception');pm.expect(rawTxt).to.not.include('at com.urbanflow');pm.expect(rawTxt).to.not.include('stackTrace');",
+                  "});",
+                  "pm.test('Code erreur = IMPORT_NOT_FOUND', function () { pm.expect(pm.response.json().code).to.eql('IMPORT_NOT_FOUND'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "ADMIN POST /api/data/import (not_csv.txt) -> 415 UNSUPPORTED_MEDIA_TYPE",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/data/import",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "data",
+                "import"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": "fixtures/not_csv.txt"
+                },
+                {
+                  "key": "format",
+                  "type": "text",
+                  "value": "CSV"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 415', function () { pm.response.to.have.status(415); });",
+                  "pm.test('ErrorResponse complet sans stack trace', function () {",
+                  "  const j = pm.response.json();",
+                  "  pm.expect(j).to.have.all.keys('timestamp', 'status', 'code', 'message', 'path', 'traceId');",
+                  "  pm.expect(j.status).to.eql(415);",
+                  "  pm.expect(j.traceId).to.be.a('string').and.not.empty;",
+                  "  pm.expect(j.message).to.be.a('string').and.not.empty;",
+                  "  const rawTxt = pm.response.text();pm.expect(rawTxt).to.not.include('Exception');pm.expect(rawTxt).to.not.include('at com.urbanflow');pm.expect(rawTxt).to.not.include('stackTrace');",
+                  "});",
+                  "pm.test('Code erreur = UNSUPPORTED_MEDIA_TYPE', function () { pm.expect(pm.response.json().code).to.eql('UNSUPPORTED_MEDIA_TYPE'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "ADMIN POST /api/data/import (import_missing_column.csv) -> 400 MISSING_COLUMNS",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/data/import",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "data",
+                "import"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": "fixtures/import_missing_column.csv"
+                },
+                {
+                  "key": "format",
+                  "type": "text",
+                  "value": "CSV"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', function () { pm.response.to.have.status(400); });",
+                  "pm.test('ErrorResponse complet sans stack trace', function () {",
+                  "  const j = pm.response.json();",
+                  "  pm.expect(j).to.have.all.keys('timestamp', 'status', 'code', 'message', 'path', 'traceId');",
+                  "  pm.expect(j.status).to.eql(400);",
+                  "  pm.expect(j.traceId).to.be.a('string').and.not.empty;",
+                  "  pm.expect(j.message).to.be.a('string').and.not.empty;",
+                  "  const rawTxt = pm.response.text();pm.expect(rawTxt).to.not.include('Exception');pm.expect(rawTxt).to.not.include('at com.urbanflow');pm.expect(rawTxt).to.not.include('stackTrace');",
+                  "});",
+                  "pm.test('Code erreur = MISSING_COLUMNS', function () { pm.expect(pm.response.json().code).to.eql('MISSING_COLUMNS'); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "04 - Prévision, comparaison, archivage (traffic-forecast-service)",
+      "item": [
+        {
+          "name": "POST /api/predictions GCN_LSTM (2012-06-07T13:30:00Z) -> 201 + régression",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{analystToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/predictions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "predictions"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"sensorId\": 1, \"modelType\": \"GCN_LSTM\", \"referenceTime\": \"2012-06-07T13:30:00Z\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Prévision GCN_LSTM 201 et régression numérique', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "  const j = pm.response.json();",
+                  "  pm.expect(j.status).to.eql('SUCCESS');",
+                  "  pm.expect(j.horizonMinutes).to.eql(15);",
+                  "  pm.expect(j.modelVersion).to.be.a('string').and.not.empty;",
+                  "  pm.expect(j.latencyMs).to.be.above(0);",
+                  "  pm.expect(j.totalLatencyMs).to.be.at.least(j.latencyMs);",
+                  "  pm.expect(j.values.length).to.eql(3);",
+                  "  const expectedTimes = ['2012-06-07T13:35:00Z', '2012-06-07T13:40:00Z', '2012-06-07T13:45:00Z'];",
+                  "  const expectedSpeeds = [49.0415, 48.8805, 48.5785];",
+                  "  for (let i = 0; i < 3; i++) {",
+                  "    pm.expect(j.values[i].stepIndex).to.eql(i + 1);",
+                  "    pm.expect(j.values[i].minutesAhead).to.eql((i + 1) * 5);",
+                  "    pm.expect(j.values[i].targetTime).to.eql(expectedTimes[i]);",
+                  "    pm.expect(Math.abs(j.values[i].speed - expectedSpeeds[i])).to.be.below(1e-3);",
+                  "  }",
+                  "  pm.collectionVariables.set('predictionIdGcn', j.id);",
+                  "  pm.collectionVariables.set('gcnModelVersion', j.modelVersion);",
+                  "  pm.collectionVariables.set('gcnValuesJson', JSON.stringify(j.values));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /api/predictions LSTM (2012-06-07T13:30:00Z) -> 201",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{analystToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/predictions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "predictions"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"sensorId\": 1, \"modelType\": \"LSTM\", \"referenceTime\": \"2012-06-07T13:30:00Z\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Prévision LSTM 201 et version distincte du GCN', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "  const j = pm.response.json();",
+                  "  pm.expect(j.status).to.eql('SUCCESS');",
+                  "  pm.expect(j.modelVersion).to.be.a('string').and.not.empty;",
+                  "  pm.expect(j.modelVersion).to.not.eql(pm.collectionVariables.get('gcnModelVersion'));",
+                  "  pm.collectionVariables.set('predictionIdLstm', j.id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /api/predictions/{{predictionIdGcn}} -> 200 valeurs identiques",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{analystToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/predictions/{{predictionIdGcn}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "predictions",
+                "{{predictionIdGcn}}"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Lecture prévision archivée identique à la création', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(JSON.stringify(pm.response.json().values)).to.eql(pm.collectionVariables.get('gcnValuesJson'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /api/predictions/{{predictionIdGcn}}/comparison (1er appel) -> 200",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{analystToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/predictions/{{predictionIdGcn}}/comparison",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "predictions",
+                "{{predictionIdGcn}}",
+                "comparison"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Comparaison GCN_LSTM exacte (MAE 4.339, RMSE 5.649)', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const j = pm.response.json();",
+                  "  pm.expect(j.nbPoints).to.eql(3);",
+                  "  const expObs = [50.1, 46.3, 39.2];",
+                  "  let sumAbs = 0;",
+                  "  for (let i = 0; i < 3; i++) {",
+                  "    pm.expect(Math.abs(j.points[i].observed - expObs[i])).to.be.below(1e-6);",
+                  "    sumAbs += Math.abs(j.points[i].observed - j.points[i].predicted);",
+                  "  }",
+                  "  const manualMae = sumAbs / 3;",
+                  "  pm.expect(Math.abs(j.mae - manualMae)).to.be.below(1e-9);",
+                  "  pm.expect(Math.abs(j.mae - 4.339167)).to.be.below(1e-3);",
+                  "  pm.expect(Math.abs(j.rmse - 5.649061)).to.be.below(1e-3);",
+                  "  pm.collectionVariables.set('gcnComputedAt', j.computedAt);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /api/predictions/{{predictionIdGcn}}/comparison (2e appel idempotent)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{analystToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/predictions/{{predictionIdGcn}}/comparison",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "predictions",
+                "{{predictionIdGcn}}",
+                "comparison"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Idempotence computedAt identique', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().computedAt).to.eql(pm.collectionVariables.get('gcnComputedAt'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /api/predictions/{{predictionIdLstm}}/comparison -> 200",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{analystToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/predictions/{{predictionIdLstm}}/comparison",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "predictions",
+                "{{predictionIdLstm}}",
+                "comparison"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Comparaison LSTM (MAE 4.333, RMSE 5.709)', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const j = pm.response.json();",
+                  "  pm.expect(Math.abs(j.mae - 4.333)).to.be.below(2e-3);",
+                  "  pm.expect(Math.abs(j.rmse - 5.709)).to.be.below(2e-3);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /api/predictions?sensorId=1&status=SUCCESS&size=5 -> tri décroissant",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{analystToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/predictions?sensorId=1&status=SUCCESS&size=5",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "predictions"
+              ],
+              "query": [
+                {
+                  "key": "sensorId",
+                  "value": "1"
+                },
+                {
+                  "key": "status",
+                  "value": "SUCCESS"
+                },
+                {
+                  "key": "size",
+                  "value": "5"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Filtres, tri décroissant requestedAt et présence des 2 prévisions', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const arr = pm.response.json().content;",
+                  "  const ids = arr.map(x => x.id);",
+                  "  pm.expect(ids).to.include(pm.collectionVariables.get('predictionIdGcn'));",
+                  "  pm.expect(ids).to.include(pm.collectionVariables.get('predictionIdLstm'));",
+                  "  for (let i = 0; i < arr.length; i++) {",
+                  "    pm.expect(arr[i].sensorId).to.eql(1);",
+                  "    pm.expect(arr[i].status).to.eql('SUCCESS');",
+                  "    if (i > 0) pm.expect(Date.parse(arr[i - 1].requestedAt)).to.be.at.least(Date.parse(arr[i].requestedAt));",
+                  "  }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /api/predictions?status=FAILED -> 200",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{analystToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/predictions?status=FAILED",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "predictions"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "FAILED"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /api/predictions/999999 -> 404 PREDICTION_NOT_FOUND",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{analystToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/predictions/999999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "predictions",
+                "999999"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404', function () { pm.response.to.have.status(404); });",
+                  "pm.test('ErrorResponse complet sans stack trace', function () {",
+                  "  const j = pm.response.json();",
+                  "  pm.expect(j).to.have.all.keys('timestamp', 'status', 'code', 'message', 'path', 'traceId');",
+                  "  pm.expect(j.status).to.eql(404);",
+                  "  pm.expect(j.traceId).to.be.a('string').and.not.empty;",
+                  "  pm.expect(j.message).to.be.a('string').and.not.empty;",
+                  "  const rawTxt = pm.response.text();pm.expect(rawTxt).to.not.include('Exception');pm.expect(rawTxt).to.not.include('at com.urbanflow');pm.expect(rawTxt).to.not.include('stackTrace');",
+                  "});",
+                  "pm.test('Code erreur = PREDICTION_NOT_FOUND', function () { pm.expect(pm.response.json().code).to.eql('PREDICTION_NOT_FOUND'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /api/predictions sensorId=9999 -> 404 SENSOR_NOT_FOUND",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{analystToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/predictions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "predictions"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"sensorId\": 9999, \"modelType\": \"GCN_LSTM\", \"referenceTime\": \"2012-06-07T13:30:00Z\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404', function () { pm.response.to.have.status(404); });",
+                  "pm.test('ErrorResponse complet sans stack trace', function () {",
+                  "  const j = pm.response.json();",
+                  "  pm.expect(j).to.have.all.keys('timestamp', 'status', 'code', 'message', 'path', 'traceId');",
+                  "  pm.expect(j.status).to.eql(404);",
+                  "  pm.expect(j.traceId).to.be.a('string').and.not.empty;",
+                  "  pm.expect(j.message).to.be.a('string').and.not.empty;",
+                  "  const rawTxt = pm.response.text();pm.expect(rawTxt).to.not.include('Exception');pm.expect(rawTxt).to.not.include('at com.urbanflow');pm.expect(rawTxt).to.not.include('stackTrace');",
+                  "});",
+                  "pm.test('Code erreur = SENSOR_NOT_FOUND', function () { pm.expect(pm.response.json().code).to.eql('SENSOR_NOT_FOUND'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /api/predictions referenceTime non aligné -> 400 INVALID_REFERENCE_TIME",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{analystToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/predictions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "predictions"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"sensorId\": 1, \"modelType\": \"GCN_LSTM\", \"referenceTime\": \"2012-06-07T13:32:00Z\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', function () { pm.response.to.have.status(400); });",
+                  "pm.test('ErrorResponse complet sans stack trace', function () {",
+                  "  const j = pm.response.json();",
+                  "  pm.expect(j).to.have.all.keys('timestamp', 'status', 'code', 'message', 'path', 'traceId');",
+                  "  pm.expect(j.status).to.eql(400);",
+                  "  pm.expect(j.traceId).to.be.a('string').and.not.empty;",
+                  "  pm.expect(j.message).to.be.a('string').and.not.empty;",
+                  "  const rawTxt = pm.response.text();pm.expect(rawTxt).to.not.include('Exception');pm.expect(rawTxt).to.not.include('at com.urbanflow');pm.expect(rawTxt).to.not.include('stackTrace');",
+                  "});",
+                  "pm.test('Code erreur = INVALID_REFERENCE_TIME', function () { pm.expect(pm.response.json().code).to.eql('INVALID_REFERENCE_TIME'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /api/predictions 2012-05-01T00:00:00Z -> 409 WINDOW_INCOMPLETE",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{analystToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/predictions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "predictions"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"sensorId\": 1, \"modelType\": \"GCN_LSTM\", \"referenceTime\": \"2012-05-01T00:00:00Z\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 409', function () { pm.response.to.have.status(409); });",
+                  "pm.test('ErrorResponse complet sans stack trace', function () {",
+                  "  const j = pm.response.json();",
+                  "  pm.expect(j).to.have.all.keys('timestamp', 'status', 'code', 'message', 'path', 'traceId');",
+                  "  pm.expect(j.status).to.eql(409);",
+                  "  pm.expect(j.traceId).to.be.a('string').and.not.empty;",
+                  "  pm.expect(j.message).to.be.a('string').and.not.empty;",
+                  "  const rawTxt = pm.response.text();pm.expect(rawTxt).to.not.include('Exception');pm.expect(rawTxt).to.not.include('at com.urbanflow');pm.expect(rawTxt).to.not.include('stackTrace');",
+                  "});",
+                  "pm.test('Code erreur = WINDOW_INCOMPLETE', function () { pm.expect(pm.response.json().code).to.eql('WINDOW_INCOMPLETE'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /api/predictions modelType FOO -> 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{analystToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/predictions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "predictions"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"sensorId\": 1, \"modelType\": \"FOO\", \"referenceTime\": \"2012-06-07T13:30:00Z\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', function () { pm.response.to.have.status(400); });",
+                  "pm.test('ErrorResponse complet sans stack trace', function () {",
+                  "  const j = pm.response.json();",
+                  "  pm.expect(j).to.have.all.keys('timestamp', 'status', 'code', 'message', 'path', 'traceId');",
+                  "  pm.expect(j.status).to.eql(400);",
+                  "  pm.expect(j.traceId).to.be.a('string').and.not.empty;",
+                  "  pm.expect(j.message).to.be.a('string').and.not.empty;",
+                  "  const rawTxt = pm.response.text();pm.expect(rawTxt).to.not.include('Exception');pm.expect(rawTxt).to.not.include('at com.urbanflow');pm.expect(rawTxt).to.not.include('stackTrace');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /api/predictions sensorId absent -> 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{analystToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/predictions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "predictions"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"modelType\": \"GCN_LSTM\", \"referenceTime\": \"2012-06-07T13:30:00Z\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', function () { pm.response.to.have.status(400); });",
+                  "pm.test('ErrorResponse complet sans stack trace', function () {",
+                  "  const j = pm.response.json();",
+                  "  pm.expect(j).to.have.all.keys('timestamp', 'status', 'code', 'message', 'path', 'traceId');",
+                  "  pm.expect(j.status).to.eql(400);",
+                  "  pm.expect(j.traceId).to.be.a('string').and.not.empty;",
+                  "  pm.expect(j.message).to.be.a('string').and.not.empty;",
+                  "  const rawTxt = pm.response.text();pm.expect(rawTxt).to.not.include('Exception');pm.expect(rawTxt).to.not.include('at com.urbanflow');pm.expect(rawTxt).to.not.include('stackTrace');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /api/predictions sensorId=-1 -> 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{analystToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/predictions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "predictions"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"sensorId\": -1, \"modelType\": \"GCN_LSTM\", \"referenceTime\": \"2012-06-07T13:30:00Z\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', function () { pm.response.to.have.status(400); });",
+                  "pm.test('ErrorResponse complet sans stack trace', function () {",
+                  "  const j = pm.response.json();",
+                  "  pm.expect(j).to.have.all.keys('timestamp', 'status', 'code', 'message', 'path', 'traceId');",
+                  "  pm.expect(j.status).to.eql(400);",
+                  "  pm.expect(j.traceId).to.be.a('string').and.not.empty;",
+                  "  pm.expect(j.message).to.be.a('string').and.not.empty;",
+                  "  const rawTxt = pm.response.text();pm.expect(rawTxt).to.not.include('Exception');pm.expect(rawTxt).to.not.include('at com.urbanflow');pm.expect(rawTxt).to.not.include('stackTrace');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /api/predictions dernier pas 2012-06-13T23:55:00Z -> 201",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{analystToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/predictions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "predictions"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"sensorId\": 1, \"modelType\": \"GCN_LSTM\", \"referenceTime\": \"2012-06-13T23:55:00Z\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201 sur dernier pas', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "  pm.collectionVariables.set('predictionIdLast', pm.response.json().id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /api/predictions/{{predictionIdLast}}/comparison -> 409 OBSERVATIONS_MISSING",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{analystToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/predictions/{{predictionIdLast}}/comparison",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "predictions",
+                "{{predictionIdLast}}",
+                "comparison"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 409', function () { pm.response.to.have.status(409); });",
+                  "pm.test('ErrorResponse complet sans stack trace', function () {",
+                  "  const j = pm.response.json();",
+                  "  pm.expect(j).to.have.all.keys('timestamp', 'status', 'code', 'message', 'path', 'traceId');",
+                  "  pm.expect(j.status).to.eql(409);",
+                  "  pm.expect(j.traceId).to.be.a('string').and.not.empty;",
+                  "  pm.expect(j.message).to.be.a('string').and.not.empty;",
+                  "  const rawTxt = pm.response.text();pm.expect(rawTxt).to.not.include('Exception');pm.expect(rawTxt).to.not.include('at com.urbanflow');pm.expect(rawTxt).to.not.include('stackTrace');",
+                  "});",
+                  "pm.test('Code erreur = OBSERVATIONS_MISSING', function () { pm.expect(pm.response.json().code).to.eql('OBSERVATIONS_MISSING'); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "05 - Format d'erreur et traçabilité",
+      "item": [
+        {
+          "name": "Erreur 404 road-network avec X-Trace-Id propagé",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{analystToken}}"
+              },
+              {
+                "key": "X-Trace-Id",
+                "value": "trace-newman-001"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/sensors/9999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "sensors",
+                "9999"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404', function () { pm.response.to.have.status(404); });",
+                  "pm.test('ErrorResponse complet sans stack trace', function () {",
+                  "  const j = pm.response.json();",
+                  "  pm.expect(j).to.have.all.keys('timestamp', 'status', 'code', 'message', 'path', 'traceId');",
+                  "  pm.expect(j.status).to.eql(404);",
+                  "  pm.expect(j.traceId).to.be.a('string').and.not.empty;",
+                  "  pm.expect(j.message).to.be.a('string').and.not.empty;",
+                  "  const rawTxt = pm.response.text();pm.expect(rawTxt).to.not.include('Exception');pm.expect(rawTxt).to.not.include('at com.urbanflow');pm.expect(rawTxt).to.not.include('stackTrace');",
+                  "});",
+                  "pm.test('Code erreur = SENSOR_NOT_FOUND', function () { pm.expect(pm.response.json().code).to.eql('SENSOR_NOT_FOUND'); });",
+                  "pm.test('En-tête et corps X-Trace-Id == trace-newman-001', function () {",
+                  "  pm.expect(pm.response.headers.get('X-Trace-Id')).to.eql('trace-newman-001');",
+                  "  pm.expect(pm.response.json().traceId).to.eql('trace-newman-001');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Erreur 409 traffic-data format ErrorResponse sans stack trace",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{analystToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/observations/window?size=48&end=2012-05-01T00:00:00Z",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "observations",
+                "window"
+              ],
+              "query": [
+                {
+                  "key": "size",
+                  "value": "48"
+                },
+                {
+                  "key": "end",
+                  "value": "2012-05-01T00:00:00Z"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 409', function () { pm.response.to.have.status(409); });",
+                  "pm.test('ErrorResponse complet sans stack trace', function () {",
+                  "  const j = pm.response.json();",
+                  "  pm.expect(j).to.have.all.keys('timestamp', 'status', 'code', 'message', 'path', 'traceId');",
+                  "  pm.expect(j.status).to.eql(409);",
+                  "  pm.expect(j.traceId).to.be.a('string').and.not.empty;",
+                  "  pm.expect(j.message).to.be.a('string').and.not.empty;",
+                  "  const rawTxt = pm.response.text();pm.expect(rawTxt).to.not.include('Exception');pm.expect(rawTxt).to.not.include('at com.urbanflow');pm.expect(rawTxt).to.not.include('stackTrace');",
+                  "});",
+                  "pm.test('Code erreur = WINDOW_INCOMPLETE', function () { pm.expect(pm.response.json().code).to.eql('WINDOW_INCOMPLETE'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Erreur 404 forecast format ErrorResponse sans stack trace",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{analystToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/predictions/999999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "predictions",
+                "999999"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404', function () { pm.response.to.have.status(404); });",
+                  "pm.test('ErrorResponse complet sans stack trace', function () {",
+                  "  const j = pm.response.json();",
+                  "  pm.expect(j).to.have.all.keys('timestamp', 'status', 'code', 'message', 'path', 'traceId');",
+                  "  pm.expect(j.status).to.eql(404);",
+                  "  pm.expect(j.traceId).to.be.a('string').and.not.empty;",
+                  "  pm.expect(j.message).to.be.a('string').and.not.empty;",
+                  "  const rawTxt = pm.response.text();pm.expect(rawTxt).to.not.include('Exception');pm.expect(rawTxt).to.not.include('at com.urbanflow');pm.expect(rawTxt).to.not.include('stackTrace');",
+                  "});",
+                  "pm.test('Code erreur = PREDICTION_NOT_FOUND', function () { pm.expect(pm.response.json().code).to.eql('PREDICTION_NOT_FOUND'); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "adminToken",
+      "value": ""
+    },
+    {
+      "key": "analystToken",
+      "value": ""
+    },
+    {
+      "key": "importJobId",
+      "value": ""
+    },
+    {
+      "key": "predictionIdGcn",
+      "value": ""
+    },
+    {
+      "key": "predictionIdLstm",
+      "value": ""
+    },
+    {
+      "key": "predictionIdLast",
+      "value": ""
+    },
+    {
+      "key": "gcnModelVersion",
+      "value": ""
+    },
+    {
+      "key": "gcnValuesJson",
+      "value": ""
+    },
+    {
+      "key": "gcnComputedAt",
+      "value": ""
+    }
+  ]
+}

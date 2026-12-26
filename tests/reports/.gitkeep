@@ -1,0 +1,6 @@
+# Journaux
+*.log
+
+# Rapports de tests Newman / JUnit
+tests/reports/*
+!tests/reports/.gitkeep

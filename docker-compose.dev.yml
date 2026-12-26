@@ -10,7 +10,8 @@
 services:
   postgres:
     ports:
-      - "5432:5432"
+      # Port hôte configurable (5432 par défaut ; ex. 55432 si un PostgreSQL natif Windows occupe 5432)
+      - "${POSTGRES_HOST_PORT:-5432}:5432"
 
   ai-inference:
     ports:

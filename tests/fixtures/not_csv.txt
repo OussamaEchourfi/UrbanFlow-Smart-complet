@@ -1,0 +1,1 @@
+Ceci n'est pas un fichier CSV valide pour l'import UrbanFlow Smart.
