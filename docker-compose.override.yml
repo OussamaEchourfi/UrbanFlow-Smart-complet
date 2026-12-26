@@ -23,3 +23,8 @@ services:
   traffic-data-service:
     ports:
       - "8082:8082"
+
+  # Développement local uniquement : accès direct à traffic-forecast-service depuis Windows
+  traffic-forecast-service:
+    ports:
+      - "8083:8083"
