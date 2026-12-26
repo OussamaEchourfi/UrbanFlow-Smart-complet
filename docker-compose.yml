@@ -140,19 +140,19 @@ services:
     networks:
       - urbanflow-net
 
-  # ===========================================================================
-  # Services prévus pour les étapes suivantes (désactivés pour l'instant)
-  # ===========================================================================
-
-  # frontend:
-  #   build: ./frontend
-  #   restart: unless-stopped
-  #   expose:
-  #     - "3000"
-  #   depends_on:
-  #     - api-gateway
-  #   networks:
-  #     - urbanflow-net
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        GATEWAY_INTERNAL_URL: http://api-gateway:8080
+    restart: unless-stopped
+    ports:
+      - "${FRONTEND_HOST_PORT:-3000}:3000"
+    depends_on:
+      api-gateway:
+        condition: service_healthy
+    networks:
+      - urbanflow-net
 
 volumes:
   pgdata:
