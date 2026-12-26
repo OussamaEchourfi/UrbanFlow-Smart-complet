@@ -58,27 +58,32 @@ services:
     networks:
       - urbanflow-net
 
+  traffic-data-service:
+    build: ./traffic-data-service
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_NAME: ${POSTGRES_DB}
+      DB_USER: ${TRAFFIC_DATA_DB_USER}
+      DB_PASSWORD: ${TRAFFIC_DATA_DB_PASSWORD}
+      ROAD_NETWORK_URL: http://road-network-service:8081
+    expose:
+      - "8082"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      road-network-service:
+        condition: service_healthy
+    networks:
+      - urbanflow-net
+
   # ===========================================================================
   # Services prévus pour les étapes suivantes (désactivés pour l'instant)
   # ===========================================================================
-
-  # traffic-data-service:
-  #   build: ./traffic-data-service
-  #   restart: unless-stopped
-  #   environment:
-  #     SPRING_PROFILES_ACTIVE: docker
-  #     SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB}
-  #     SPRING_DATASOURCE_USERNAME: ${TRAFFIC_DATA_DB_USER}
-  #     SPRING_DATASOURCE_PASSWORD: ${TRAFFIC_DATA_DB_PASSWORD}
-  #   expose:
-  #     - "8082"
-  #   volumes:
-  #     - ./data:/app/data:ro
-  #   depends_on:
-  #     postgres:
-  #       condition: service_healthy
-  #   networks:
-  #     - urbanflow-net
 
   # traffic-forecast-service:
   #   build: ./traffic-forecast-service

@@ -18,3 +18,8 @@ services:
   road-network-service:
     ports:
       - "8081:8081"
+
+  # Développement local uniquement : accès direct à traffic-data-service depuis Windows
+  traffic-data-service:
+    ports:
+      - "8082:8082"

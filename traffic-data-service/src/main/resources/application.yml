@@ -1,0 +1,63 @@
+server:
+  port: ${SERVER_PORT:8082}
+  error:
+    include-stacktrace: never
+
+spring:
+  application:
+    name: traffic-data-service
+  servlet:
+    multipart:
+      max-file-size: ${MULTIPART_MAX_FILE_SIZE:100MB}
+      max-request-size: ${MULTIPART_MAX_REQUEST_SIZE:100MB}
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:urbanflow}?currentSchema=traffic_data
+    username: ${DB_USER:traffic_data_user}
+    password: ${DB_PASSWORD:}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        default_schema: traffic_data
+  flyway:
+    enabled: true
+    schemas: traffic_data
+    default-schema: traffic_data
+    create-schemas: false
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: never
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+
+urbanflow:
+  data:
+    step-minutes: ${TRAFFIC_DATA_STEP_MINUTES:5}
+    default-window-size: ${TRAFFIC_DATA_DEFAULT_WINDOW_SIZE:48}
+    max-window-size: ${TRAFFIC_DATA_MAX_WINDOW_SIZE:288}
+    min-speed-exclusive: ${TRAFFIC_DATA_MIN_SPEED_EXCLUSIVE:0}
+    max-speed: ${TRAFFIC_DATA_MAX_SPEED:100}
+    max-stored-rejections: ${TRAFFIC_DATA_MAX_STORED_REJECTIONS:1000}
+    batch-size: ${TRAFFIC_DATA_BATCH_SIZE:5000}
+  road-network:
+    base-url: ${ROAD_NETWORK_URL:http://localhost:8081}
+    connect-timeout-ms: ${ROAD_NETWORK_CONNECT_TIMEOUT_MS:2000}
+    read-timeout-ms: ${ROAD_NETWORK_READ_TIMEOUT_MS:5000}
