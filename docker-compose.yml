@@ -117,22 +117,32 @@ services:
     networks:
       - urbanflow-net
 
+  api-gateway:
+    build: ./api-gateway
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET manquant dans .env}
+      ROAD_NETWORK_URL: http://road-network-service:8081
+      TRAFFIC_DATA_URL: http://traffic-data-service:8082
+      TRAFFIC_FORECAST_URL: http://traffic-forecast-service:8083
+    ports:
+      - "${GATEWAY_HOST_PORT:-8080}:8080"
+    depends_on:
+      road-network-service:
+        condition: service_healthy
+      traffic-data-service:
+        condition: service_healthy
+      traffic-forecast-service:
+        condition: service_healthy
+    networks:
+      - urbanflow-net
+
   # ===========================================================================
   # Services prévus pour les étapes suivantes (désactivés pour l'instant)
   # ===========================================================================
-
-  # api-gateway:
-  #   build: ./api-gateway
-  #   restart: unless-stopped
-  #   environment:
-  #     SPRING_PROFILES_ACTIVE: docker
-  #   ports:
-  #     - "8080:8080"
-  #   depends_on:
-  #     postgres:
-  #       condition: service_healthy
-  #   networks:
-  #     - urbanflow-net
 
   # frontend:
   #   build: ./frontend

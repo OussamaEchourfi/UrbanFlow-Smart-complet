@@ -1,8 +1,10 @@
 # =============================================================================
 # Surcharge pour le développement local uniquement (tests directs sous Windows).
-# IMPORTANT : ce fichier NE DOIT PAS être utilisé lors de la démonstration finale
-# (lancer avec `docker compose -f docker-compose.yml up -d`), où seule
-# l'API Gateway (port 8080) est publiée vers l'hôte.
+# IMPORTANT : NE PAS UTILISER POUR LA DÉMONSTRATION (seule l'API Gateway :8080
+# doit être publiée vers l'hôte via `docker compose up -d`).
+#
+# Usage développement local :
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d
 # =============================================================================
 
 services:
@@ -14,17 +16,14 @@ services:
     ports:
       - "8000:8000"
 
-  # Développement local uniquement : accès direct à road-network-service depuis Windows
   road-network-service:
     ports:
       - "8081:8081"
 
-  # Développement local uniquement : accès direct à traffic-data-service depuis Windows
   traffic-data-service:
     ports:
       - "8082:8082"
 
-  # Développement local uniquement : accès direct à traffic-forecast-service depuis Windows
   traffic-forecast-service:
     ports:
       - "8083:8083"
