@@ -26,6 +26,10 @@ __pycache__/
 tests/reports/*
 !tests/reports/.gitkeep
 
+# Rapports de charge JMeter (HTML / JTL / logs)
+tests/jmeter/reports/*
+!tests/jmeter/reports/.gitkeep
+
 # IDE
 .idea/
 .vscode/

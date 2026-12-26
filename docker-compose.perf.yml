@@ -1,0 +1,11 @@
+# =============================================================================
+# TESTS DE CHARGE UNIQUEMENT — NE JAMAIS UTILISER EN DÉMONSTRATION !
+# Désactive temporairement la limitation de débit sur api-gateway pour mesurer
+# la capacité réelle de la plateforme sans blocage artificiel 429.
+# =============================================================================
+
+services:
+  api-gateway:
+    environment:
+      RATE_LIMIT_API_PER_MINUTE: "0"
+      RATE_LIMIT_LOGIN_PER_MINUTE: "0"
