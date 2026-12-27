@@ -77,5 +77,5 @@ docker run --rm -v "${PWD}/road-network-service:/app" -v m2cache:/root/.m2 -w /a
 docker compose up -d --build road-network-service
 
 # 3. Seed PeMSD7 (50 capteurs, 456 arêtes) et vérification vs adjacency_normalized.npy (<= 1e-4)
-docker run --rm --network proj_jeedeeplearning_urbanflow-net -v "${PWD}:/work:ro" -w /work python:3.13-slim sh -c "pip install -q numpy && python scripts/seed_road_network.py --api http://road-network-service:8081"
+docker run --rm --network <projet>_urbanflow-net -v "${PWD}:/work:ro" -w /work python:3.13-slim sh -c "pip install -q numpy && python scripts/seed_road_network.py --api http://road-network-service:8081"
 ```

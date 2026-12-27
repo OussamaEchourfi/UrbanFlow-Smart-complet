@@ -80,7 +80,7 @@ docker run --rm -v "${PWD}/traffic-forecast-service:/app" -v m2cache:/root/.m2 -
 docker compose up -d --build traffic-forecast-service
 
 # 3. Suite E2E + benchmark (10 prévisions par modèle)
-docker run --rm --network proj_jeedeeplearning_urbanflow-net -v "${PWD}:/work" -w /work python:3.13-slim sh -c "pip install -q numpy && python scripts/e2e_forecast.py --api http://traffic-forecast-service:8083 --ai http://ai-inference:8000 --bench 10"
+docker run --rm --network <projet>_urbanflow-net -v "${PWD}:/work" -w /work python:3.13-slim sh -c "pip install -q numpy && python scripts/e2e_forecast.py --api http://traffic-forecast-service:8083 --ai http://ai-inference:8000 --bench 10"
 
 # 4. Test automatisé du disjoncteur Resilience4j
 powershell -ExecutionPolicy Bypass -File scripts/resilience_forecast.ps1

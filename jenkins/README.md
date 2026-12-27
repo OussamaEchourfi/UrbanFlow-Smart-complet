@@ -4,7 +4,7 @@ Serveur **Jenkins LTS** (`2.580.3-lts-jdk21`) conteneurisé avec **JCasC** (Conf
 
 ## Prérequis
 
-1. **Arrêter la pile locale** (`proj_jeedeeplearning`) avant de lancer un build CI afin d'éviter la contention CPU/RAM sur 4 CPU / ~7,7 Go :
+1. **Arrêter la pile locale** avant de lancer un build CI afin d'éviter la contention CPU/RAM sur 4 CPU / ~7,7 Go :
    ```powershell
    docker compose down
    ```
@@ -32,9 +32,9 @@ docker compose --env-file .env -f jenkins/docker-compose.yml -p urbanflow-jenkin
 - **Paramètres** :
   - `RUN_UNIT_TESTS` (`true`) : exécute `mvn test` sur les 4 services Spring Boot + `npm ci && npm run lint && vitest` sur le frontend.
   - `RUN_NEWMAN` (`true`) : exécute les 68 requêtes / 136 assertions Postman/Newman.
-  - `RUN_JMETER` (`true`) : exécute le warmup (20 s) puis le profil `ci` (3 lecteurs / 2 prévisionnistes, 60 s) et vérifie `thresholds.json`.
+  - `RUN_JMETER` (`true`) : exécute le warmup (20 s) puis le profil `ci` (3 lecteurs / 2 prévisionnistes, 60 s) et vérifie `thresholds.json` (seuils `ci` : lectures `p95 <= 2000 ms`, comparaison `p95 <= 2500 ms`, prédictions `p95 <= 5000 ms`).
   - `KEEP_STACK` (`false`) : conserve la pile `urbanflow-ci` après le build pour débogage.
-- **Durée attendue** : ~15 à 25 minutes pour un build complet à froid (premier build), plus rapide ensuite grâce aux caches Docker.
+- **Durées mesurées** : **~15 à 23 minutes** selon les paramètres (`22m48s` pour un build complet avec tests unitaires et Newman sur le build n°5 ; `14m53s`–`15m42s` avec `RUN_UNIT_TESTS=false` et `RUN_NEWMAN=false`). La mise au point initiale a nécessité 4 builds d'ajustement (timeout pipeline porté à `90` min, `start_period: 180s` pour absorber la contention CPU Spring/TensorFlow).
 
 ## Rapports et statuts
 

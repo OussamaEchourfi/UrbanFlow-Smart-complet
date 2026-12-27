@@ -65,11 +65,11 @@ docker run --rm -v "${PWD}/traffic-data-service:/app" -v m2cache:/root/.m2 -w /a
 docker compose up -d --build traffic-data-service
 
 # 3. Génération du fichier long data/pemsd7_v50_long.csv (633 600 lignes)
-docker run --rm --network proj_jeedeeplearning_urbanflow-net -v "${PWD}:/work" -w /work python:3.13-slim sh -c "pip install -q numpy && python scripts/prepare_pemsd7_import.py --api http://road-network-service:8081"
+docker run --rm --network <projet>_urbanflow-net -v "${PWD}:/work" -w /work python:3.13-slim sh -c "pip install -q numpy && python scripts/prepare_pemsd7_import.py --api http://road-network-service:8081"
 
 # 4. Import en streaming via l'API REST
 Measure-Command { curl.exe -s -F "file=@data/pemsd7_v50_long.csv" -F "format=CSV" http://localhost:8082/api/data/import }
 
 # 5. Vérification de la première fenêtre de test (48 x 50, tolérance 1e-9)
-docker run --rm --network proj_jeedeeplearning_urbanflow-net -v "${PWD}:/work:ro" -w /work python:3.13-slim sh -c "pip install -q numpy && python scripts/verify_traffic_data.py --api http://traffic-data-service:8082"
+docker run --rm --network <projet>_urbanflow-net -v "${PWD}:/work:ro" -w /work python:3.13-slim sh -c "pip install -q numpy && python scripts/verify_traffic_data.py --api http://traffic-data-service:8082"
 ```

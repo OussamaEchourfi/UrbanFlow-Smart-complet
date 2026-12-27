@@ -77,5 +77,5 @@ docker run --rm -v "${PWD}/api-gateway:/app" -v m2cache:/root/.m2 -w /app maven:
 
 ### Smoke test complet sur le réseau Docker
 ```powershell
-docker run --rm --network proj_jeedeeplearning_urbanflow-net --env-file .env -v "${PWD}:/work:ro" -w /work python:3.13-slim python scripts/smoke_gateway.py --api http://api-gateway:8080
+docker run --rm --network <projet>_urbanflow-net --env-file .env -v "${PWD}:/work:ro" -w /work python:3.13-slim python scripts/smoke_gateway.py --api http://api-gateway:8080
 ```
