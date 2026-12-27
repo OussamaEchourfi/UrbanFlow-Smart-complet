@@ -115,14 +115,21 @@ function Invoke-JMeterProfile {
         } -ArgumentList $statsCsv
     }
 
+    $credsFile = Join-Path $env:TEMP ("urbanflow-jmeter-creds-" + [System.Guid]::NewGuid().ToString("N") + ".properties")
     try {
-        Write-Output "Lancement JMeter (identifiants masques) : urbanflow-jmeter:5.6.3 -n -t UrbanFlow.jmx -JreaderUsers=$($Cfg.Readers) -JforecastUsers=$($Cfg.Forecasts) -JrampUp=$($Cfg.RampUp) -Jduration=$($Cfg.Duration) -JanalystUsername=$AnalystUser -JanalystPassword=***"
+        [System.IO.File]::WriteAllText($credsFile, "analystUsername=$AnalystUser`nanalystPassword=$AnalystPass`n", (New-Object System.Text.UTF8Encoding($false)))
+        $currentUser = [System.Security.Principal.WindowsIdentity]::GetCurrent().Name
+        & icacls $credsFile /inheritance:r /grant:r "${currentUser}:(R,W)" | Out-Null
+
+        Write-Output "Lancement JMeter (identifiants via -q fichier temporaire :ro) : urbanflow-jmeter:5.6.3 -n -t UrbanFlow.jmx -JreaderUsers=$($Cfg.Readers) -JforecastUsers=$($Cfg.Forecasts) -JrampUp=$($Cfg.RampUp) -Jduration=$($Cfg.Duration)"
         & docker run --rm `
             --network $Network `
             -v "${JMeterDir}:/work" `
+            -v "${credsFile}:/tmp/creds.properties:ro" `
             -w /work `
             urbanflow-jmeter:5.6.3 `
             -n -t UrbanFlow.jmx `
+            -q /tmp/creds.properties `
             -l "reports/$ProfileName/results.jtl" `
             -e -o "reports/$ProfileName/html" `
             -j "reports/$ProfileName/jmeter.log" `
@@ -131,10 +138,9 @@ function Invoke-JMeterProfile {
             "-JreaderUsers=$($Cfg.Readers)" `
             "-JforecastUsers=$($Cfg.Forecasts)" `
             "-JrampUp=$($Cfg.RampUp)" `
-            "-Jduration=$($Cfg.Duration)" `
-            "-JanalystUsername=$AnalystUser" `
-            "-JanalystPassword=$AnalystPass"
+            "-Jduration=$($Cfg.Duration)"
     } finally {
+        Remove-Item -Force $credsFile -ErrorAction SilentlyContinue
         if ($null -ne $statsJob) {
             Stop-Job $statsJob -ErrorAction SilentlyContinue
             Remove-Job $statsJob -Force -ErrorAction SilentlyContinue

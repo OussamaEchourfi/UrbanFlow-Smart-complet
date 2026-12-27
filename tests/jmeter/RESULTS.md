@@ -1,6 +1,6 @@
 # Résultats des tests de charge JMeter — UrbanFlow Smart
 
-- **Date d'exécution** : 2026-12-26 22:17:24 UTC
+- **Date d'exécution** : 2026-12-27 11:37:46 UTC
 - **Outil** : Apache JMeter `5.6.3`
 - **Ressources Docker hôte** : `4` CPU | `7.69 GiB` RAM
 - **Limites** : JMeter, les services et TensorFlow en CPU partagent la même machine : valeurs indicatives, non représentatives d'une production.
@@ -9,142 +9,126 @@
 
 | Libellé | Échantillons | Erreurs % | Moyenne (ms) | Médiane (ms) | p90 (ms) | p95 (ms) | p99 (ms) | Max (ms) | Débit (req/s) |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| POST login (Prévisionnistes) | 1 | 0.00% | 502.0 | 502.0 | 502.0 | 502.0 | 502.0 | 502.0 | 1.99 |
-| READ sensors | 20 | 0.00% | 96.5 | 93.0 | 178.1 | 214.1 | 216.0 | 216.0 | 0.35 |
-| POST login (Lecteurs) | 1 | 0.00% | 505.0 | 505.0 | 505.0 | 505.0 | 505.0 | 505.0 | 1.98 |
-| POST prediction LSTM | 20 | 0.00% | 526.5 | 367.5 | 1126.2 | 1496.9 | 1516.0 | 1516.0 | 0.36 |
-| READ comparison GCN_LSTM | 20 | 0.00% | 139.9 | 89.5 | 287.6 | 559.0 | 573.0 | 573.0 | 0.37 |
-| READ window | 19 | 0.00% | 116.1 | 80.0 | 359.0 | 464.0 | 464.0 | 464.0 | 0.35 |
-| POST prediction GCN_LSTM | 21 | 0.00% | 686.9 | 567.0 | 1319.0 | 2214.6 | 2305.0 | 2305.0 | 0.36 |
-| READ observations | 19 | 0.00% | 87.5 | 56.0 | 226.0 | 455.0 | 455.0 | 455.0 | 0.35 |
-| READ graph | 19 | 0.00% | 114.7 | 74.0 | 295.0 | 343.0 | 343.0 | 343.0 | 0.35 |
-| READ predictions list | 19 | 0.00% | 96.9 | 57.0 | 283.0 | 471.0 | 471.0 | 471.0 | 0.35 |
-| Total | 159 | 0.00% | 242.6 | 104.0 | 658.0 | 871.0 | 1831.6 | 2305.0 | 2.67 |
+| POST login (Prévisionnistes) | 1 | 0.00% | 297.0 | 297.0 | 297.0 | 297.0 | 297.0 | 297.0 | 3.37 |
+| READ sensors | 22 | 0.00% | 39.3 | 31.5 | 84.4 | 94.3 | 96.0 | 96.0 | 0.38 |
+| POST login (Lecteurs) | 1 | 0.00% | 297.0 | 297.0 | 297.0 | 297.0 | 297.0 | 297.0 | 3.37 |
+| POST prediction LSTM | 28 | 0.00% | 308.6 | 248.0 | 582.8 | 762.0 | 807.0 | 807.0 | 0.48 |
+| READ comparison GCN_LSTM | 27 | 0.00% | 72.5 | 60.0 | 159.8 | 186.4 | 202.0 | 202.0 | 0.48 |
+| READ window | 21 | 0.00% | 48.8 | 41.0 | 89.2 | 121.5 | 125.0 | 125.0 | 0.38 |
+| POST prediction GCN_LSTM | 28 | 0.00% | 246.5 | 194.5 | 436.2 | 564.4 | 609.0 | 609.0 | 0.48 |
+| READ observations | 21 | 0.00% | 32.7 | 23.0 | 68.2 | 87.3 | 89.0 | 89.0 | 0.38 |
+| READ graph | 22 | 0.00% | 59.4 | 51.0 | 124.5 | 186.0 | 194.0 | 194.0 | 0.38 |
+| READ predictions list | 21 | 0.00% | 51.7 | 41.0 | 114.8 | 148.6 | 152.0 | 152.0 | 0.38 |
+| Total | 192 | 0.00% | 120.1 | 62.5 | 297.0 | 398.7 | 714.0 | 807.0 | 3.21 |
 
 ## Profil `load`
 
 | Libellé | Échantillons | Erreurs % | Moyenne (ms) | Médiane (ms) | p90 (ms) | p95 (ms) | p99 (ms) | Max (ms) | Débit (req/s) |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| POST login (Prévisionnistes) | 4 | 0.00% | 296.2 | 278.5 | 433.0 | 433.0 | 433.0 | 433.0 | 0.27 |
-| READ sensors | 168 | 0.00% | 264.0 | 127.5 | 601.3 | 976.9 | 2603.7 | 2801.0 | 1.43 |
-| POST login (Lecteurs) | 6 | 0.00% | 353.5 | 349.5 | 692.0 | 692.0 | 692.0 | 692.0 | 0.35 |
-| POST prediction LSTM | 66 | 21.21% | 907.5 | 455.5 | 2494.5 | 3123.4 | 6797.0 | 6797.0 | 0.59 |
-| READ comparison GCN_LSTM | 66 | 22.73% | 275.1 | 141.5 | 590.3 | 999.0 | 3658.0 | 3658.0 | 0.59 |
-| READ window | 166 | 0.00% | 355.2 | 175.5 | 894.6 | 1365.7 | 2272.8 | 2514.0 | 1.42 |
-| POST prediction GCN_LSTM | 70 | 21.43% | 3842.6 | 2321.0 | 10495.0 | 19939.6 | 21202.0 | 21202.0 | 0.59 |
-| READ observations | 165 | 0.00% | 226.0 | 133.0 | 452.2 | 560.3 | 2413.0 | 2516.0 | 1.42 |
-| READ graph | 167 | 0.00% | 306.7 | 164.0 | 667.4 | 1087.2 | 2621.6 | 3133.0 | 1.42 |
-| READ predictions list | 164 | 0.00% | 281.5 | 156.0 | 649.0 | 1014.2 | 2714.2 | 3725.0 | 1.42 |
-| Total | 1042 | 4.22% | 564.6 | 178.0 | 1104.1 | 2205.7 | 6561.7 | 21202.0 | 8.65 |
+| POST login (Prévisionnistes) | 4 | 0.00% | 312.2 | 355.0 | 445.0 | 445.0 | 445.0 | 445.0 | 0.27 |
+| READ sensors | 227 | 0.00% | 80.9 | 47.0 | 190.0 | 265.2 | 439.7 | 642.0 | 1.93 |
+| POST login (Lecteurs) | 6 | 0.00% | 255.5 | 228.0 | 404.0 | 404.0 | 404.0 | 404.0 | 0.37 |
+| POST prediction LSTM | 151 | 0.00% | 589.0 | 379.0 | 1384.8 | 1720.0 | 2644.8 | 2675.0 | 1.29 |
+| READ comparison GCN_LSTM | 148 | 0.00% | 123.3 | 71.0 | 322.0 | 410.9 | 639.4 | 734.0 | 1.27 |
+| READ window | 225 | 0.00% | 111.9 | 68.0 | 239.8 | 339.5 | 642.5 | 672.0 | 1.93 |
+| POST prediction GCN_LSTM | 151 | 0.00% | 745.9 | 533.0 | 1677.8 | 1920.8 | 2968.6 | 3251.0 | 1.29 |
+| READ observations | 223 | 0.00% | 67.0 | 45.0 | 158.6 | 191.0 | 282.3 | 353.0 | 1.92 |
+| READ graph | 226 | 0.00% | 88.2 | 54.5 | 234.2 | 271.9 | 403.3 | 478.0 | 1.92 |
+| READ predictions list | 222 | 0.00% | 80.3 | 47.0 | 181.0 | 237.7 | 409.4 | 610.0 | 1.92 |
+| Total | 1583 | 0.00% | 201.4 | 79.0 | 482.2 | 846.6 | 1791.8 | 3251.0 | 13.25 |
 
 ## Profil `stress25`
 
 | Libellé | Échantillons | Erreurs % | Moyenne (ms) | Médiane (ms) | p90 (ms) | p95 (ms) | p99 (ms) | Max (ms) | Débit (req/s) |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| POST login (Prévisionnistes) | 10 | 0.00% | 555.3 | 381.0 | 1840.5 | 1937.0 | 1937.0 | 1937.0 | 0.35 |
-| READ sensors | 327 | 0.00% | 388.6 | 169.0 | 871.2 | 1458.2 | 4973.0 | 6041.0 | 2.75 |
-| POST login (Lecteurs) | 15 | 0.00% | 734.5 | 583.0 | 1648.0 | 1987.0 | 1987.0 | 1987.0 | 0.52 |
-| POST prediction LSTM | 145 | 75.86% | 2130.3 | 1005.0 | 5324.8 | 9580.8 | 20381.4 | 23273.0 | 1.22 |
-| READ comparison GCN_LSTM | 138 | 76.81% | 524.5 | 189.0 | 1183.4 | 2071.6 | 5590.0 | 5748.0 | 1.18 |
-| READ window | 322 | 0.00% | 620.9 | 285.0 | 1598.7 | 2733.2 | 4737.7 | 5399.0 | 2.73 |
-| POST prediction GCN_LSTM | 146 | 77.40% | 3124.2 | 1364.5 | 10311.8 | 10962.1 | 21854.2 | 22264.0 | 1.21 |
-| READ observations | 321 | 0.00% | 457.9 | 221.0 | 1292.4 | 1791.7 | 3533.0 | 4150.0 | 2.73 |
-| READ graph | 325 | 0.00% | 427.8 | 223.0 | 1095.2 | 1672.1 | 3089.5 | 4668.0 | 2.74 |
-| READ predictions list | 313 | 0.00% | 428.7 | 172.0 | 1071.0 | 1626.1 | 4561.2 | 5867.0 | 2.70 |
-| Total | 2062 | 15.96% | 776.5 | 253.5 | 1735.2 | 3267.8 | 10343.7 | 23273.0 | 16.99 |
+| POST login (Prévisionnistes) | 10 | 0.00% | 373.9 | 244.5 | 963.3 | 986.0 | 986.0 | 986.0 | 0.36 |
+| READ sensors | 501 | 0.00% | 114.0 | 65.0 | 288.6 | 364.4 | 576.8 | 727.0 | 4.21 |
+| POST login (Lecteurs) | 15 | 0.00% | 456.1 | 322.0 | 1207.4 | 1601.0 | 1601.0 | 1601.0 | 0.51 |
+| POST prediction LSTM | 199 | 0.00% | 1693.3 | 1601.0 | 3278.0 | 4106.0 | 4724.0 | 4867.0 | 1.67 |
+| READ comparison GCN_LSTM | 197 | 0.00% | 189.1 | 120.0 | 509.2 | 593.7 | 1021.3 | 1083.0 | 1.68 |
+| READ window | 492 | 0.00% | 180.6 | 115.0 | 435.8 | 520.4 | 794.2 | 893.0 | 4.19 |
+| POST prediction GCN_LSTM | 206 | 0.00% | 1866.1 | 1758.5 | 3322.7 | 3980.7 | 5061.5 | 5323.0 | 1.72 |
+| READ observations | 491 | 0.00% | 104.1 | 62.0 | 254.0 | 334.4 | 544.2 | 1069.0 | 4.20 |
+| READ graph | 498 | 0.00% | 140.2 | 87.0 | 324.5 | 469.1 | 777.0 | 904.0 | 4.20 |
+| READ predictions list | 488 | 0.00% | 114.5 | 70.0 | 280.0 | 374.6 | 656.0 | 785.0 | 4.19 |
+| Total | 3097 | 0.00% | 352.6 | 100.0 | 808.6 | 2095.3 | 3686.3 | 5323.0 | 25.66 |
 
 ## Profil `stress50`
 
 | Libellé | Échantillons | Erreurs % | Moyenne (ms) | Médiane (ms) | p90 (ms) | p95 (ms) | p99 (ms) | Max (ms) | Débit (req/s) |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| POST login (Prévisionnistes) | 20 | 0.00% | 644.2 | 610.0 | 1353.4 | 1494.8 | 1502.0 | 1502.0 | 0.69 |
-| READ sensors | 684 | 0.00% | 343.4 | 182.0 | 990.0 | 1309.5 | 1827.4 | 2321.0 | 5.76 |
-| POST login (Lecteurs) | 30 | 0.00% | 547.0 | 452.0 | 1274.3 | 1412.1 | 1554.0 | 1554.0 | 1.02 |
-| POST prediction LSTM | 382 | 92.41% | 1421.5 | 742.0 | 3504.7 | 4991.4 | 10549.7 | 10888.0 | 3.22 |
-| READ comparison GCN_LSTM | 373 | 89.81% | 461.7 | 293.0 | 1110.0 | 1500.8 | 2157.2 | 2495.0 | 3.17 |
-| READ window | 674 | 0.00% | 619.0 | 280.0 | 1660.5 | 2411.0 | 4377.5 | 5077.0 | 5.71 |
-| POST prediction GCN_LSTM | 388 | 90.21% | 2069.0 | 813.0 | 5803.7 | 10418.0 | 14343.0 | 20808.0 | 3.25 |
-| READ observations | 664 | 0.00% | 402.7 | 202.5 | 1063.5 | 1531.5 | 2406.4 | 2763.0 | 5.65 |
-| READ graph | 682 | 0.00% | 395.6 | 213.5 | 1011.4 | 1373.4 | 2270.8 | 2986.0 | 5.76 |
-| READ predictions list | 657 | 0.00% | 364.8 | 205.0 | 878.6 | 1310.1 | 2171.0 | 3021.0 | 5.62 |
-| Total | 4554 | 22.79% | 653.5 | 277.0 | 1484.5 | 2204.0 | 6636.4 | 20808.0 | 37.85 |
+| POST login (Prévisionnistes) | 20 | 0.00% | 969.9 | 700.0 | 2621.7 | 2885.3 | 2897.0 | 2897.0 | 0.69 |
+| READ sensors | 905 | 0.00% | 150.6 | 79.0 | 392.4 | 536.4 | 827.2 | 1189.0 | 7.68 |
+| POST login (Lecteurs) | 30 | 0.00% | 901.4 | 595.0 | 2296.5 | 2574.3 | 2593.0 | 2593.0 | 1.03 |
+| POST prediction LSTM | 177 | 0.00% | 4884.9 | 4535.0 | 8128.8 | 9151.1 | 10845.8 | 10923.0 | 1.48 |
+| READ comparison GCN_LSTM | 164 | 0.00% | 228.6 | 122.5 | 579.0 | 704.2 | 1523.7 | 1590.0 | 1.40 |
+| READ window | 889 | 0.00% | 266.7 | 165.0 | 643.0 | 856.5 | 1342.0 | 1803.0 | 7.61 |
+| POST prediction GCN_LSTM | 186 | 2.15% | 5053.5 | 4901.0 | 8323.5 | 9856.6 | 10699.6 | 10938.0 | 1.54 |
+| READ observations | 883 | 0.00% | 173.6 | 88.0 | 485.6 | 608.8 | 1072.7 | 1373.0 | 7.60 |
+| READ graph | 897 | 0.00% | 192.9 | 115.0 | 466.4 | 561.0 | 954.5 | 1386.0 | 7.64 |
+| READ predictions list | 878 | 0.00% | 166.7 | 87.0 | 405.5 | 600.0 | 1110.7 | 1580.0 | 7.60 |
+| Total | 5029 | 0.08% | 543.8 | 119.0 | 760.0 | 4046.5 | 7713.4 | 10938.0 | 41.37 |
 
-## Ressources (pics CPU / mémoire par conteneur)
+## Ressources — CPU moyen par conteneur (régime établi)
 
-### Profil `baseline`
+> Fenêtre mesurée : de `début du JTL + rampUp` jusqu'à `début du JTL + duration` (hors démarrage et génération HTML). Capacité totale machine : `400%` (4 CPU).
 
-| Conteneur | Pic CPU % | Pic Mémoire |
-|---|---:|---:|
-| `cranky_brown` | 173.82% | 150.4MiB |
-| `proj_jeedeeplearning-ai-inference-1` | 157.36% | 444.4MiB |
-| `proj_jeedeeplearning-api-gateway-1` | 145.44% | 249.1MiB |
-| `proj_jeedeeplearning-frontend-1` | 22.93% | 48.95MiB |
-| `proj_jeedeeplearning-postgres-1` | 32.04% | 136.2MiB |
-| `proj_jeedeeplearning-road-network-service-1` | 31.07% | 335.8MiB |
-| `proj_jeedeeplearning-traffic-data-service-1` | 38.85% | 349.8MiB |
-| `proj_jeedeeplearning-traffic-forecast-service-1` | 30.89% | 385.4MiB |
+### Profil `baseline` (somme moyenne des CPU : **113.42%** / 400%)
 
-### Profil `load`
+| Conteneur | CPU moyen % | Pic CPU % | Pic Mémoire |
+|---|---:|---:|---:|
+| `goofy_hofstadter` | 29.58% | 190.45% | 165.8MiB |
+| `proj_jeedeeplearning-ai-inference-1` | 38.25% | 76.01% | 414.8MiB |
+| `proj_jeedeeplearning-api-gateway-1` | 16.98% | 64.79% | 294.6MiB |
+| `proj_jeedeeplearning-frontend-1` | 0.00% | 0.02% | 53.03MiB |
+| `proj_jeedeeplearning-postgres-1` | 6.98% | 11.90% | 96.51MiB |
+| `proj_jeedeeplearning-road-network-service-1` | 4.95% | 14.77% | 323.5MiB |
+| `proj_jeedeeplearning-traffic-data-service-1` | 8.48% | 20.17% | 330.9MiB |
+| `proj_jeedeeplearning-traffic-forecast-service-1` | 8.20% | 16.47% | 372.7MiB |
 
-| Conteneur | Pic CPU % | Pic Mémoire |
-|---|---:|---:|
-| `proj_jeedeeplearning-ai-inference-1` | 209.96% | 458.1MiB |
-| `proj_jeedeeplearning-api-gateway-1` | 183.13% | 274.2MiB |
-| `proj_jeedeeplearning-frontend-1` | 7.87% | 49.36MiB |
-| `proj_jeedeeplearning-postgres-1` | 26.56% | 139.6MiB |
-| `proj_jeedeeplearning-road-network-service-1` | 188.43% | 344.6MiB |
-| `proj_jeedeeplearning-traffic-data-service-1` | 164.19% | 357MiB |
-| `proj_jeedeeplearning-traffic-forecast-service-1` | 91.08% | 404.1MiB |
-| `sweet_northcutt` | 206.47% | 177.5MiB |
+### Profil `load` (somme moyenne des CPU : **275.23%** / 400%)
 
-### Profil `stress25`
+| Conteneur | CPU moyen % | Pic CPU % | Pic Mémoire |
+|---|---:|---:|---:|
+| `hopeful_joliot` | 19.86% | 85.21% | 187.7MiB |
+| `proj_jeedeeplearning-ai-inference-1` | 122.11% | 193.83% | 447.8MiB |
+| `proj_jeedeeplearning-api-gateway-1` | 24.28% | 58.01% | 296.2MiB |
+| `proj_jeedeeplearning-frontend-1` | 1.53% | 7.16% | 53.09MiB |
+| `proj_jeedeeplearning-postgres-1` | 12.41% | 17.63% | 100.5MiB |
+| `proj_jeedeeplearning-road-network-service-1` | 24.90% | 55.81% | 338.3MiB |
+| `proj_jeedeeplearning-traffic-data-service-1` | 26.48% | 53.98% | 361.9MiB |
+| `proj_jeedeeplearning-traffic-forecast-service-1` | 43.66% | 99.74% | 386.9MiB |
 
-| Conteneur | Pic CPU % | Pic Mémoire |
-|---|---:|---:|
-| `objective_nash` | 248.29% | 239.4MiB |
-| `proj_jeedeeplearning-ai-inference-1` | 181.20% | 469MiB |
-| `proj_jeedeeplearning-api-gateway-1` | 104.39% | 296.9MiB |
-| `proj_jeedeeplearning-frontend-1` | 48.48% | 51.47MiB |
-| `proj_jeedeeplearning-postgres-1` | 154.23% | 149.3MiB |
-| `proj_jeedeeplearning-road-network-service-1` | 106.19% | 359.7MiB |
-| `proj_jeedeeplearning-traffic-data-service-1` | 93.63% | 404.4MiB |
-| `proj_jeedeeplearning-traffic-forecast-service-1` | 93.37% | 417.1MiB |
+### Profil `stress25` (somme moyenne des CPU : **376.90%** / 400%)
 
-### Profil `stress50`
+| Conteneur | CPU moyen % | Pic CPU % | Pic Mémoire |
+|---|---:|---:|---:|
+| `proj_jeedeeplearning-ai-inference-1` | 165.80% | 233.67% | 466.2MiB |
+| `proj_jeedeeplearning-api-gateway-1` | 41.45% | 79.18% | 300.9MiB |
+| `proj_jeedeeplearning-frontend-1` | 0.86% | 10.31% | 53.09MiB |
+| `proj_jeedeeplearning-postgres-1` | 22.81% | 48.56% | 107.2MiB |
+| `proj_jeedeeplearning-road-network-service-1` | 36.54% | 79.03% | 356.3MiB |
+| `proj_jeedeeplearning-traffic-data-service-1` | 41.67% | 71.65% | 363.7MiB |
+| `proj_jeedeeplearning-traffic-forecast-service-1` | 44.03% | 76.42% | 421.7MiB |
+| `zealous_cori` | 23.73% | 100.11% | 272.4MiB |
 
-| Conteneur | Pic CPU % | Pic Mémoire |
-|---|---:|---:|
-| `proj_jeedeeplearning-ai-inference-1` | 154.79% | 473.1MiB |
-| `proj_jeedeeplearning-api-gateway-1` | 172.97% | 469.8MiB |
-| `proj_jeedeeplearning-frontend-1` | 16.43% | 50.46MiB |
-| `proj_jeedeeplearning-postgres-1` | 75.23% | 155MiB |
-| `proj_jeedeeplearning-road-network-service-1` | 85.73% | 363.5MiB |
-| `proj_jeedeeplearning-traffic-data-service-1` | 127.83% | 575.7MiB |
-| `proj_jeedeeplearning-traffic-forecast-service-1` | 89.61% | 468MiB |
-| `sad_carson` | 184.66% | 441MiB |
+### Profil `stress50` (somme moyenne des CPU : **392.40%** / 400%)
+
+| Conteneur | CPU moyen % | Pic CPU % | Pic Mémoire |
+|---|---:|---:|---:|
+| `pensive_dewdney` | 53.67% | 265.12% | 381.4MiB |
+| `proj_jeedeeplearning-ai-inference-1` | 145.34% | 219.52% | 471.5MiB |
+| `proj_jeedeeplearning-api-gateway-1` | 37.76% | 74.88% | 302.4MiB |
+| `proj_jeedeeplearning-frontend-1` | 1.53% | 7.21% | 54.77MiB |
+| `proj_jeedeeplearning-postgres-1` | 24.71% | 38.92% | 110.3MiB |
+| `proj_jeedeeplearning-road-network-service-1` | 47.18% | 104.39% | 369.9MiB |
+| `proj_jeedeeplearning-traffic-data-service-1` | 50.95% | 84.62% | 477.6MiB |
+| `proj_jeedeeplearning-traffic-forecast-service-1` | 31.25% | 65.25% | 409.2MiB |
 
 ## Erreurs observées
 
-### Profil `load`
-
-| Libellé | Code HTTP | Message | Occurrences |
-|---|---|---|---:|
-| POST prediction GCN_LSTM | `503` | Test failed: code expected to equal / ****** received : [[[503]]] ****** comparison: [[[201]]] / | 15 |
-| READ comparison GCN_LSTM | `404` | Test failed: code expected to equal / ****** received : [[[404]]] ****** comparison: [[[200]]] / | 15 |
-| POST prediction LSTM | `503` | Test failed: code expected to equal / ****** received : [[[503]]] ****** comparison: [[[201]]] / | 14 |
-
-### Profil `stress25`
-
-| Libellé | Code HTTP | Message | Occurrences |
-|---|---|---|---:|
-| POST prediction GCN_LSTM | `503` | Test failed: code expected to equal / ****** received : [[[503]]] ****** comparison: [[[201]]] / | 113 |
-| POST prediction LSTM | `503` | Test failed: code expected to equal / ****** received : [[[503]]] ****** comparison: [[[201]]] / | 110 |
-| READ comparison GCN_LSTM | `404` | Test failed: code expected to equal / ****** received : [[[404]]] ****** comparison: [[[200]]] / | 106 |
-
 ### Profil `stress50`
 
 | Libellé | Code HTTP | Message | Occurrences |
 |---|---|---|---:|
-| POST prediction LSTM | `503` | Test failed: code expected to equal / ****** received : [[[503]]] ****** comparison: [[[201]]] / | 353 |
-| POST prediction GCN_LSTM | `503` | Test failed: code expected to equal / ****** received : [[[503]]] ****** comparison: [[[201]]] / | 350 |
-| READ comparison GCN_LSTM | `404` | Test failed: code expected to equal / ****** received : [[[404]]] ****** comparison: [[[200]]] / | 335 |
+| POST prediction GCN_LSTM | `503` | Test failed: code expected to equal / ****** received : [[[503]]] ****** comparison: [[[201]]] / | 4 |

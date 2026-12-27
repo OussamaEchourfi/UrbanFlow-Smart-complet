@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """
 Génère tests/jmeter/RESULTS.md à partir des statistics.json, docker-stats.csv et results.jtl
-des profils exécutés. Ne contient aucun secret.
+des profils exécutés. Calcule le CPU moyen et pic uniquement sur la fenêtre de charge réelle
+(régime établi : [début JTL + rampUp .. début JTL + duration]). Ne contient aucun secret.
 """
 
 import argparse
@@ -12,9 +13,15 @@ import pathlib
 import re
 from collections import Counter
 
+PROFILE_WINDOWS = {
+    "baseline": (5, 60),
+    "load": (20, 120),
+    "stress25": (30, 120),
+    "stress50": (30, 120),
+}
+
 
 def parse_mem_mib(mem_str: str) -> float:
-    # Ex: "512.4MiB / 7.65GiB"
     used = mem_str.split("/")[0].strip()
     m = re.match(r"^([0-9.]+)\s*([A-Za-z]+)$", used)
     if not m:
@@ -28,29 +35,60 @@ def parse_mem_mib(mem_str: str) -> float:
     return val
 
 
-def parse_docker_stats(csv_path: pathlib.Path):
-    peaks = {}
+def get_jtl_steady_window(jtl_path: pathlib.Path, ramp_up_sec: int, duration_sec: int):
+    if not jtl_path.exists():
+        return None
+    min_ts = None
+    with jtl_path.open("r", encoding="utf-8", errors="replace") as f:
+        reader = csv.DictReader(f)
+        for row in reader:
+            try:
+                ts_ms = int(row["timeStamp"])
+            except (KeyError, ValueError, TypeError):
+                continue
+            if min_ts is None or ts_ms < min_ts:
+                min_ts = ts_ms
+    if min_ts is None:
+        return None
+    start_sec = (min_ts / 1000.0) + ramp_up_sec
+    end_sec = (min_ts / 1000.0) + duration_sec
+    return start_sec, end_sec
+
+
+def parse_docker_stats(csv_path: pathlib.Path, window: tuple[float, float] | None):
+    stats = {}
     if not csv_path.exists():
-        return peaks
+        return stats
     with csv_path.open("r", encoding="utf-8", errors="replace") as f:
         reader = csv.reader(f)
         for row in reader:
             if len(row) < 4 or row[0].lstrip("\ufeff") == "timestamp" or row[1].strip() == "name":
                 continue
-            _, name, cpu_str, mem_str = row[0], row[1].strip(), row[2].strip(), row[3].strip()
+            ts_str, name, cpu_str, mem_str = row[0].lstrip("\ufeff").strip(), row[1].strip(), row[2].strip(), row[3].strip()
+            try:
+                ts_epoch = dt.datetime.fromisoformat(ts_str.replace("Z", "+00:00")).timestamp()
+            except ValueError:
+                continue
+            if window is not None and (ts_epoch < window[0] or ts_epoch > window[1]):
+                continue
             try:
                 cpu = float(cpu_str.rstrip("%"))
             except ValueError:
                 cpu = 0.0
             mem_mib = parse_mem_mib(mem_str)
-            cur = peaks.get(name, {"cpu": 0.0, "mem_mib": 0.0, "mem_raw": mem_str})
-            if cpu > cur["cpu"]:
-                cur["cpu"] = cpu
+            cur = stats.get(name, {"cpu_sum": 0.0, "cpu_cnt": 0, "cpu_peak": 0.0, "mem_mib": 0.0, "mem_raw": mem_str})
+            cur["cpu_sum"] += cpu
+            cur["cpu_cnt"] += 1
+            if cpu > cur["cpu_peak"]:
+                cur["cpu_peak"] = cpu
             if mem_mib > cur["mem_mib"]:
                 cur["mem_mib"] = mem_mib
                 cur["mem_raw"] = mem_str.split("/")[0].strip()
-            peaks[name] = cur
-    return peaks
+            stats[name] = cur
+
+    for name, cur in stats.items():
+        cur["cpu_avg"] = (cur["cpu_sum"] / cur["cpu_cnt"]) if cur["cpu_cnt"] > 0 else 0.0
+    return stats
 
 
 def parse_jtl_errors(jtl_path: pathlib.Path):
@@ -120,19 +158,25 @@ def main() -> int:
             )
         lines.append("")
 
-    lines.append("## Ressources (pics CPU / mémoire par conteneur)")
+    lines.append("## Ressources — CPU moyen par conteneur (régime établi)")
     lines.append("")
+    lines.append("> Fenêtre mesurée : de `début du JTL + rampUp` jusqu'à `début du JTL + duration` (hors démarrage et génération HTML). Capacité totale machine : `400%` (4 CPU).")
+    lines.append("")
+
     for profile in args.profiles:
-        peaks = parse_docker_stats(reports_dir / profile / "docker-stats.csv")
-        if not peaks:
+        ramp_up, duration = PROFILE_WINDOWS.get(profile, (0, 120))
+        window = get_jtl_steady_window(reports_dir / profile / "results.jtl", ramp_up, duration)
+        res_stats = parse_docker_stats(reports_dir / profile / "docker-stats.csv", window)
+        if not res_stats:
             continue
-        lines.append(f"### Profil `{profile}`")
+        total_avg_cpu = sum(p["cpu_avg"] for p in res_stats.values())
+        lines.append(f"### Profil `{profile}` (somme moyenne des CPU : **{total_avg_cpu:.2f}%** / 400%)")
         lines.append("")
-        lines.append("| Conteneur | Pic CPU % | Pic Mémoire |")
-        lines.append("|---|---:|---:|")
-        for name in sorted(peaks.keys()):
-            p = peaks[name]
-            lines.append(f"| `{name}` | {p['cpu']:.2f}% | {p['mem_raw']} |")
+        lines.append("| Conteneur | CPU moyen % | Pic CPU % | Pic Mémoire |")
+        lines.append("|---|---:|---:|---:|")
+        for name in sorted(res_stats.keys()):
+            p = res_stats[name]
+            lines.append(f"| `{name}` | {p['cpu_avg']:.2f}% | {p['cpu_peak']:.2f}% | {p['mem_raw']} |")
         lines.append("")
 
     lines.append("## Erreurs observées")
