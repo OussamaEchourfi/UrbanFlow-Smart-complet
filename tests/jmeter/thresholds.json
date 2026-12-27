@@ -10,13 +10,13 @@
     "POST prediction LSTM": { "maxErrorPct": 1.0, "maxPct95Ms": 6000 }
   },
   "ci": {
-    "READ sensors": { "maxErrorPct": 1.0, "maxPct95Ms": 4000 },
-    "READ graph": { "maxErrorPct": 1.0, "maxPct95Ms": 4000 },
-    "READ window": { "maxErrorPct": 1.0, "maxPct95Ms": 4000 },
-    "READ observations": { "maxErrorPct": 1.0, "maxPct95Ms": 4000 },
-    "READ predictions list": { "maxErrorPct": 1.0, "maxPct95Ms": 4000 },
-    "READ comparison GCN_LSTM": { "maxErrorPct": 1.0, "maxPct95Ms": 4000 },
-    "POST prediction GCN_LSTM": { "maxErrorPct": 2.0, "maxPct95Ms": 10000 },
-    "POST prediction LSTM": { "maxErrorPct": 2.0, "maxPct95Ms": 10000 }
+    "READ sensors": { "maxErrorPct": 1.0, "maxPct95Ms": 2000 },
+    "READ graph": { "maxErrorPct": 1.0, "maxPct95Ms": 2000 },
+    "READ window": { "maxErrorPct": 1.0, "maxPct95Ms": 2000 },
+    "READ observations": { "maxErrorPct": 1.0, "maxPct95Ms": 2000 },
+    "READ predictions list": { "maxErrorPct": 1.0, "maxPct95Ms": 2000 },
+    "READ comparison GCN_LSTM": { "maxErrorPct": 1.0, "maxPct95Ms": 2500 },
+    "POST prediction GCN_LSTM": { "maxErrorPct": 2.0, "maxPct95Ms": 5000 },
+    "POST prediction LSTM": { "maxErrorPct": 2.0, "maxPct95Ms": 5000 }
   }
 }
