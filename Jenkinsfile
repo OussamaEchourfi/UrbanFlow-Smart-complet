@@ -3,7 +3,7 @@ pipeline {
 
     options {
         timestamps()
-        timeout(time: 60, unit: 'MINUTES')
+        timeout(time: 90, unit: 'MINUTES')
         disableConcurrentBuilds()
         buildDiscarder(logRotator(numToKeepStr: '10'))
     }
@@ -256,7 +256,7 @@ docker compose $COMPOSE_FILES logs --no-color > reports/compose-logs.txt 2>&1 ||
             sh '''#!/usr/bin/env bash
 set -euo pipefail
 set +x
-if [ "${KEEP_STACK}" != "true" ]; then
+if [ "${KEEP_STACK:-false}" != "true" ]; then
   CI_NET=$(docker network ls --filter "label=com.docker.compose.project=${COMPOSE_PROJECT_NAME}" --format '{{.Name}}' | head -n1 || true)
   if [ -n "$CI_NET" ]; then
     docker network disconnect -f "$CI_NET" urbanflow-jenkins 2>/dev/null || true
