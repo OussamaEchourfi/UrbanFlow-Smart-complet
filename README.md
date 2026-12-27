@@ -90,6 +90,11 @@ flowchart LR
 
 https://github.com/OussamaEchourfi/UrbanFlow-Smart-complet/raw/main/capteur/Screen%20Recording%20UrbainFlow.mp4
 
+
+https://github.com/user-attachments/assets/5498d9ff-312a-43f4-9547-6319bbae30d9
+
+
+
 ### Documentation API (Swagger / OpenAPI)
 
 | `ai-inference` (FastAPI) | `road-network-service` |
