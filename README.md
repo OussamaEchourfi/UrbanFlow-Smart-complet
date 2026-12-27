@@ -21,7 +21,8 @@
 - [2. Fonctionnalités principales](#2-fonctionnalités-principales)
 - [3. Architecture logicielle](#3-architecture-logicielle)
 - [4. Vidéo de démonstration & captures d'écran](#4-vidéo-de-démonstration--captures-décran)
-- [5. Démarrage rapide (3 commandes)](#5-démarrage-rapide-3-commandes)
+- [5. Partie Deep Learning (`LSTM` & `GCN_LSTM`)](#5-partie-deep-learning-lstm--gcn_lstm)
+- [6. Démarrage rapide (3 commandes)](#6-démarrage-rapide-3-commandes)
 - [6. Tests & CI/CD Jenkins](#6-tests--cicd-jenkins)
 - [7. Résultats mesurés & limites](#7-résultats-mesurés--limites)
 - [8. Structure du dépôt & documentation](#8-structure-du-dépôt--documentation)
@@ -87,6 +88,24 @@ flowchart LR
 ## 4. Vidéo de démonstration & captures d'écran
 
 
+### Interface Web (Next.js 15)
+
+| Connexion (`/login`) | Tableau de bord — Graphe des 50 capteurs |
+|---|---|
+| ![Connexion](capteur/images/login.png) | ![Graphe des 50 capteurs](capteur/images/1.png) |
+
+| Prévision `GCN_LSTM` (+5/+10/+15 min) | Sélection capteur & instant de référence |
+|---|---|
+| ![Prévision GCN_LSTM](capteur/images/2.png) | ![Sélection capteur](capteur/images/3.png) |
+
+| Comparaison `GCN_LSTM` vs `LSTM` vs Persistance | Historique des prévisions (`/history`) |
+|---|---|
+| ![Comparaison modèles](capteur/images/4.png) | ![Historique](capteur/images/5.png) |
+
+| Administration (`/admin` — Imports CSV) |
+|---|
+| ![Administration](capteur/images/admin.png) |
+
 ### Documentation API (Swagger / OpenAPI)
 
 | `ai-inference` (FastAPI) | `road-network-service` |
@@ -113,7 +132,25 @@ https://github.com/user-attachments/assets/a2b3932a-7493-482e-a338-949e9941bdcf
 
 ---
 
-## 5. Démarrage rapide (3 commandes)
+## 5. Partie Deep Learning (`LSTM` & `GCN_LSTM`)
+
+L'entraînement des modèles repose sur le jeu de données **PeMSD7** (50 capteurs sélectionnés, fenêtre d'entrée `L=48` pas de 5 min = 4 h, prévision multi-horizons `+5`, `+10`, `+15` min) :
+
+- **Graphe routier** : matrice d'adjacence symétrique normalisée $D^{-1/2}(A+I)D^{-1/2}$ construite par noyau gaussien ($\sigma = 3162.28$, $\epsilon = 0.5$, 456 arêtes orientées).
+- **Architectures comparées** : `LSTM` temporel pur vs `GCN_LSTM` intégrant une couche personnalisée `GraphConv` (`TensorFlow 2.21.0` / `Keras 3.15.1`).
+- **Résultats sur le jeu de test** : `GCN_LSTM` (`MAE = 1.853` / `RMSE = 3.251`) surpasse `LSTM` (`1.867` / `3.329`) et la persistance (`1.919` / `3.533`).
+
+| Exploration PeMSD7 & matrice d'adjacence (50×50) | Effet de la longueur de séquence `L` & ablation |
+|---|---|
+| ![Exploration PeMSD7](capteur/screen%20deep%20learning/cell6_1.png) | ![Ablation L](capteur/screen%20deep%20learning/cell22_2.png) |
+
+| Courbes d'apprentissage, MAE par horizon & par capteur | Prévision à +15 min sur le capteur 33 (jeu de test) |
+|---|---|
+| ![Courbes et horizons](capteur/screen%20deep%20learning/cell24_3.png) | ![Capteur 33](capteur/screen%20deep%20learning/cell26_4.png) |
+
+---
+
+## 6. Démarrage rapide (3 commandes)
 
 ### Prérequis
 - **OS** : Windows 11 (PowerShell 5.1+ ou 7+) ou Linux.
