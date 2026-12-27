@@ -86,14 +86,6 @@ flowchart LR
 
 ## 4. Vidéo de démonstration & captures d'écran
 
-### Enregistrement vidéo complet
-
-https://github.com/OussamaEchourfi/UrbanFlow-Smart-complet/raw/main/capteur/Screen%20Recording%20UrbainFlow.mp4
-
-
-https://github.com/user-attachments/assets/5498d9ff-312a-43f4-9547-6319bbae30d9
-
-
 
 ### Documentation API (Swagger / OpenAPI)
 
@@ -110,6 +102,14 @@ https://github.com/user-attachments/assets/5498d9ff-312a-43f4-9547-6319bbae30d9
 | Vue Pipeline Graph (`#7 / Stages`) | Historique Stage View (`#1` à `#7`, 236 tests) |
 |---|---|
 | ![Jenkins Pipeline Graph](capteur/jenkins-pipeline-graph.png) | ![Jenkins Stage View](capteur/jenkins-stage-view-historique.png) |
+
+---
+### Enregistrement vidéo complet
+
+
+
+https://github.com/user-attachments/assets/a2b3932a-7493-482e-a338-949e9941bdcf
+
 
 ---
 
