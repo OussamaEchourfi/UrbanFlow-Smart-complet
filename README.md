@@ -87,7 +87,8 @@ flowchart LR
 ## 4. Vidéo de démonstration & captures d'écran
 
 ### Enregistrement vidéo complet
-- **Vidéo de démonstration** : [capteur/Screen Recording UrbainFlow.mp4](capteur/Screen%20Recording%20UrbainFlow.mp4)
+
+https://github.com/OussamaEchourfi/UrbanFlow-Smart-complet/raw/main/capteur/Screen%20Recording%20UrbainFlow.mp4
 
 ### Documentation API (Swagger / OpenAPI)
 
