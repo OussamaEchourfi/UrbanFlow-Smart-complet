@@ -13,25 +13,14 @@
 #>
 
 $ErrorActionPreference = "Stop"
+. (Join-Path $PSScriptRoot "lib\common.ps1")
+
+Assert-DockerReady
+$RepoRoot = Get-RepoRoot
 $Payload = '{"sensorId":1,"modelType":"GCN_LSTM","referenceTime":"2012-06-07T13:30:00Z"}'
 
-# Lecture des identifiants analyste et du port Gateway depuis les variables d'environnement ou .env (sans secret en dur)
-$EnvVars = @{}
-$EnvFilePath = Join-Path (Resolve-Path (Join-Path $PSScriptRoot "..")).Path ".env"
-if (Test-Path $EnvFilePath) {
-    foreach ($line in (Get-Content $EnvFilePath)) {
-        $trimmed = $line.Trim()
-        if ($trimmed.Length -gt 0 -and -not $trimmed.StartsWith("#") -and $trimmed.Contains("=")) {
-            $idx = $trimmed.IndexOf("=")
-            $k = $trimmed.Substring(0, $idx).Trim()
-            $v = $trimmed.Substring($idx + 1).Trim()
-            $EnvVars[$k] = $v
-        }
-    }
-}
-
-$GatewayHostPort = if ($env:GATEWAY_HOST_PORT) { $env:GATEWAY_HOST_PORT } elseif ($EnvVars["GATEWAY_HOST_PORT"]) { $EnvVars["GATEWAY_HOST_PORT"] } else { "8080" }
-$GatewayUrl = "http://localhost:$GatewayHostPort"
+$EnvVars = Read-DotEnv -Path (Join-Path $RepoRoot ".env")
+$GatewayUrl = Get-GatewayUrl -EnvVars $EnvVars
 
 $AnalystUser = if ($env:GATEWAY_ANALYST_USERNAME) { $env:GATEWAY_ANALYST_USERNAME } else { $EnvVars["GATEWAY_ANALYST_USERNAME"] }
 $AnalystPass = if ($env:GATEWAY_ANALYST_PASSWORD) { $env:GATEWAY_ANALYST_PASSWORD } else { $EnvVars["GATEWAY_ANALYST_PASSWORD"] }

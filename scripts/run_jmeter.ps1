@@ -1,33 +1,26 @@
 param(
     [string[]]$Profiles = @("baseline", "load", "stress25", "stress50"),
-    [string]$Network = "proj_jeedeeplearning_urbanflow-net",
+    [string]$Network = "",
     [switch]$SkipCleanup,
     [switch]$SkipDockerStats,
     [int]$CooldownSeconds = 30
 )
 
 $ErrorActionPreference = "Stop"
-$RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
-$EnvFilePath = Join-Path $RepoRoot ".env"
+. (Join-Path $PSScriptRoot "lib\common.ps1")
+
+Assert-DockerReady
+$RepoRoot = Get-RepoRoot
+$EnvVars = Read-DotEnv -Path (Join-Path $RepoRoot ".env")
+if (-not $Network) {
+    $Network = Get-ComposeNetwork -RepoRoot $RepoRoot
+}
 $JMeterDir = Join-Path $RepoRoot "tests\jmeter"
 $ReportsDir = Join-Path $JMeterDir "reports"
 
-# 1. Lecture .env (sans afficher de mot de passe)
-$EnvVars = @{}
-if (Test-Path $EnvFilePath) {
-    foreach ($line in (Get-Content $EnvFilePath)) {
-        $trimmed = $line.Trim()
-        if ($trimmed.Length -gt 0 -and -not $trimmed.StartsWith("#") -and $trimmed.Contains("=")) {
-            $idx = $trimmed.IndexOf("=")
-            $EnvVars[$trimmed.Substring(0, $idx).Trim()] = $trimmed.Substring($idx + 1).Trim()
-        }
-    }
-}
-
 $AnalystUser = if ($env:GATEWAY_ANALYST_USERNAME) { $env:GATEWAY_ANALYST_USERNAME } else { $EnvVars["GATEWAY_ANALYST_USERNAME"] }
 $AnalystPass = if ($env:GATEWAY_ANALYST_PASSWORD) { $env:GATEWAY_ANALYST_PASSWORD } else { $EnvVars["GATEWAY_ANALYST_PASSWORD"] }
-$GatewayHostPort = if ($env:GATEWAY_HOST_PORT) { $env:GATEWAY_HOST_PORT } elseif ($EnvVars["GATEWAY_HOST_PORT"]) { $EnvVars["GATEWAY_HOST_PORT"] } else { "8080" }
-$GatewayLocalUrl = "http://localhost:$GatewayHostPort"
+$GatewayLocalUrl = Get-GatewayUrl -EnvVars $EnvVars
 
 if (-not $AnalystUser -or -not $AnalystPass) {
     Write-Error "GATEWAY_ANALYST_USERNAME et GATEWAY_ANALYST_PASSWORD requis dans .env."

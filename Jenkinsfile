@@ -26,11 +26,12 @@ pipeline {
                 sh '''#!/usr/bin/env bash
 set -euo pipefail
 
-LOCAL_CONTAINERS=$(docker ps --filter "label=com.docker.compose.project=proj_jeedeeplearning" -q || true)
+# Détecte toute pile locale UrbanFlow (projet Compose != urbanflow-ci ayant un service api-gateway)
+LOCAL_CONTAINERS=$(docker ps --filter "label=com.docker.compose.service=api-gateway" --format '{{.ID}} {{.Label "com.docker.compose.project"}}' | awk '$2 != "urbanflow-ci" {print $1}' || true)
 if [ -n "$LOCAL_CONTAINERS" ]; then
-  echo "ERREUR : Des conteneurs de la pile locale (proj_jeedeeplearning) sont en cours d'exécution." >&2
+  echo "ERREUR : Des conteneurs d'une pile locale UrbanFlow sont en cours d'exécution." >&2
   echo "Arrêtez-les avant de lancer la CI (docker compose down) pour éviter toute contention CPU/RAM." >&2
-  docker ps --filter "label=com.docker.compose.project=proj_jeedeeplearning" >&2
+  docker ps --filter "label=com.docker.compose.service=api-gateway" >&2
   exit 1
 fi
 

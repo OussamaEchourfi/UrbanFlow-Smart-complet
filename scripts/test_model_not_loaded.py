@@ -15,7 +15,7 @@ Deux modes d'utilisation :
 
 2. Mode ciblage d'un conteneur éphémère déjà démarré (ex. sous Windows sans Python local) :
      # 1) Copier ai-inference/models sans gcn_lstm_L48.keras vers un dossier temporaire $tmp
-     # 2) docker run -d --rm --name uf-ai-503-test -v "${tmp}:/app/models:ro" proj_jeedeeplearning-ai-inference
+     # 2) docker run -d --rm --name uf-ai-503-test -v "${tmp}:/app/models:ro" <projet>-ai-inference
      # 3) Get-Content -Raw scripts/test_model_not_loaded.py | docker exec -i uf-ai-503-test python - --url http://127.0.0.1:8000
      # 4) docker stop uf-ai-503-test ; Remove-Item -Recurse -Force $tmp
 """
@@ -166,13 +166,17 @@ def run_autonomous(image: str, port: int) -> int:
 def main() -> int:
     parser = argparse.ArgumentParser(description="Vérifie le code HTTP 503 MODEL_NOT_LOADED.")
     parser.add_argument("--url", default=None, help="URL d'un conteneur éphémère déjà lancé.")
-    parser.add_argument("--image", default="proj_jeedeeplearning-ai-inference", help="Image Docker à utiliser.")
+    parser.add_argument("--image", default=None, help="Image Docker à utiliser (détectée via docker compose sinon).")
     parser.add_argument("--port", type=int, default=18000, help="Port local hôte en mode autonome.")
     args = parser.parse_args()
 
     if args.url:
         return verify_endpoints(args.url)
-    return run_autonomous(args.image, args.port)
+    image = args.image
+    if not image:
+        res = subprocess.run(["docker", "compose", "images", "-q", "ai-inference"], capture_output=True, text=True, check=False)
+        image = res.stdout.strip() or "ai-inference"
+    return run_autonomous(image, args.port)
 
 
 if __name__ == "__main__":

@@ -1,28 +1,22 @@
 param(
-    [string]$Network = "proj_jeedeeplearning_urbanflow-net"
+    [string]$Network = ""
 )
 
 $ErrorActionPreference = "Stop"
-$RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
-$EnvFilePath = Join-Path $RepoRoot ".env"
+. (Join-Path $PSScriptRoot "lib\common.ps1")
+
+Assert-DockerReady
+$RepoRoot = Get-RepoRoot
+$EnvVars = Read-DotEnv -Path (Join-Path $RepoRoot ".env")
+if (-not $Network) {
+    $Network = Get-ComposeNetwork -RepoRoot $RepoRoot
+}
+
 $TestsDir = Join-Path $RepoRoot "tests"
 $ReportsDir = Join-Path $TestsDir "reports"
 
 if (-not (Test-Path $ReportsDir)) {
     New-Item -ItemType Directory -Path $ReportsDir -Force | Out-Null
-}
-
-$EnvVars = @{}
-if (Test-Path $EnvFilePath) {
-    foreach ($line in (Get-Content $EnvFilePath)) {
-        $trimmed = $line.Trim()
-        if ($trimmed.Length -gt 0 -and -not $trimmed.StartsWith("#") -and $trimmed.Contains("=")) {
-            $idx = $trimmed.IndexOf("=")
-            $k = $trimmed.Substring(0, $idx).Trim()
-            $v = $trimmed.Substring($idx + 1).Trim()
-            $EnvVars[$k] = $v
-        }
-    }
 }
 
 $AdminUser = if ($env:GATEWAY_ADMIN_USERNAME) { $env:GATEWAY_ADMIN_USERNAME } else { $EnvVars["GATEWAY_ADMIN_USERNAME"] }
