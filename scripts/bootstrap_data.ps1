@@ -119,35 +119,38 @@ Write-Ok ("CSV long généré en {0:N1} s" -f $sw.Elapsed.TotalSeconds)
 # Étape 4 : Import dans traffic-data-service (réseau Docker interne, sans jeton sur la CLI)
 $sw.Restart()
 Write-Step "4/5 Importation des 633 600 observations dans traffic-data-service"
-& docker run --rm --network $Network -v "${RepoRoot}:/work:ro" -w /work python:3.13-slim python -c "
+$importPy = @'
 import http.client, json, sys, uuid
 
-boundary = '----UrbanFlowBoundary' + uuid.uuid4().hex
-with open('data/pemsd7_v50_long.csv', 'rb') as f:
+boundary = "----UrbanFlowBoundary" + uuid.uuid4().hex
+with open("data/pemsd7_v50_long.csv", "rb") as f:
     csv_bytes = f.read()
 
-body = (
-    f'--{boundary}\r\n'
-    'Content-Disposition: form-data; name=\"format\"\r\n\r\nCSV\r\n'
-    f'--{boundary}\r\n'
-    'Content-Disposition: form-data; name=\"file\"; filename=\"pemsd7_v50_long.csv\"\r\n'
-    'Content-Type: text/csv\r\n\r\n'
-).encode('utf-8') + csv_bytes + f'\r\n--{boundary}--\r\n'.encode('utf-8')
+head = (
+    f"--{boundary}\r\n"
+    'Content-Disposition: form-data; name="format"\r\n\r\nCSV\r\n'
+    f"--{boundary}\r\n"
+    'Content-Disposition: form-data; name="file"; filename="pemsd7_v50_long.csv"\r\n'
+    "Content-Type: text/csv\r\n\r\n"
+).encode("utf-8")
+tail = f"\r\n--{boundary}--\r\n".encode("utf-8")
+body = head + csv_bytes + tail
 
-conn = http.client.HTTPConnection('traffic-data-service', 8082, timeout=300)
-conn.request('POST', '/api/data/import', body=body, headers={
-    'Content-Type': f'multipart/form-data; boundary={boundary}',
-    'Content-Length': str(len(body)),
+conn = http.client.HTTPConnection("traffic-data-service", 8082, timeout=300)
+conn.request("POST", "/api/data/import", body=body, headers={
+    "Content-Type": f"multipart/form-data; boundary={boundary}",
+    "Content-Length": str(len(body)),
 })
 resp = conn.getresponse()
-raw = resp.read().decode('utf-8')
-print(f'HTTP {resp.status}: {raw}')
+raw = resp.read().decode("utf-8")
+print(f"HTTP {resp.status}: {raw}")
 if resp.status not in (200, 201):
     sys.exit(1)
 data = json.loads(raw)
-if data.get('status') != 'COMPLETED' or data.get('importedRows') != 633600 or data.get('rejectedRows') != 0:
+if data.get("status") != "COMPLETED" or data.get("importedRows") != 633600 or data.get("rejectedRows") != 0:
     sys.exit(1)
-"
+'@
+$importPy | & docker run --rm -i --network $Network -v "${RepoRoot}:/work:ro" -w /work python:3.13-slim python -
 if ($LASTEXITCODE -ne 0) {
     Write-Fail "Échec de l'importation dans traffic-data-service."
     exit 1
