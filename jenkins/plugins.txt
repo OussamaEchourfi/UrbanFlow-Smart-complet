@@ -9,3 +9,4 @@ credentials
 credentials-binding
 workflow-durable-task-step
 pipeline-stage-view
+pipeline-graph-view
