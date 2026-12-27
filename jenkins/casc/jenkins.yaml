@@ -1,0 +1,57 @@
+jenkins:
+  numExecutors: 1
+  securityRealm:
+    local:
+      allowsSignup: false
+      users:
+        - id: "admin"
+          password: "${JENKINS_ADMIN_PASSWORD}"
+  authorizationStrategy:
+    loggedInUsersCanDoAnything:
+      allowAnonymousRead: false
+
+unclassified:
+  location:
+    url: "http://localhost:${JENKINS_HOST_PORT:-8090}/"
+
+jobs:
+  - script: |
+      def repoUrl = System.getenv('REPO_URL') ?: 'https://github.com/OussamaEchourfi/UrbanFlow-Smart-complet.git'
+      def ghToken = System.getenv('GITHUB_TOKEN') ?: ''
+      if (ghToken.trim()) {
+        def store = jenkins.model.Jenkins.instance.getExtensionList('com.cloudbees.plugins.credentials.SystemCredentialsProvider')[0].getStore()
+        def domain = com.cloudbees.plugins.credentials.domains.Domain.global()
+        def creds = new com.cloudbees.plugins.credentials.impl.UsernamePasswordCredentialsImpl(
+          com.cloudbees.plugins.credentials.CredentialsScope.GLOBAL,
+          'github-pat',
+          'GitHub Personal Access Token',
+          'git',
+          ghToken.trim()
+        )
+        def existing = store.getCredentials(domain).find { it.id == 'github-pat' }
+        if (existing) {
+          store.updateCredentials(domain, existing, creds)
+        } else {
+          store.addCredentials(domain, creds)
+        }
+      }
+      pipelineJob('urbanflow') {
+        description('Pipeline CI complet UrbanFlow Smart (tests unitaires, Docker Compose CI, PeMSD7, smoke/e2e, Newman, JMeter)')
+        definition {
+          cpsScm {
+            scm {
+              git {
+                remote {
+                  url(repoUrl)
+                  if (ghToken.trim()) {
+                    credentials('github-pat')
+                  }
+                }
+                branch('*/main')
+              }
+            }
+            scriptPath('Jenkinsfile')
+            lightweight(true)
+          }
+        }
+      }

@@ -1,0 +1,21 @@
+# =============================================================================
+# CI uniquement — utilisé en complément de docker-compose.yml dans Jenkins.
+# Aucun bind mount depuis le workspace hôte ; aucun port publié vers l'hôte.
+# =============================================================================
+
+services:
+  postgres:
+    build:
+      context: ./docker/postgres
+      dockerfile: Dockerfile.ci
+    volumes: !override
+      - pgdata:/var/lib/postgresql/data
+
+  ai-inference:
+    volumes: !reset []
+
+  api-gateway:
+    ports: !reset []
+
+  frontend:
+    ports: !reset []

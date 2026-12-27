@@ -22,9 +22,11 @@ __pycache__/
 # Journaux
 *.log
 
-# Rapports de tests Newman / JUnit
+# Rapports de tests Newman / JUnit / CI
 tests/reports/*
 !tests/reports/.gitkeep
+frontend/reports/
+reports/
 
 # Rapports de charge JMeter (HTML / JTL / logs)
 tests/jmeter/reports/*

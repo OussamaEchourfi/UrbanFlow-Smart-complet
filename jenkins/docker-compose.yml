@@ -1,0 +1,27 @@
+services:
+  jenkins:
+    build: .
+    container_name: urbanflow-jenkins
+    user: root
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${JENKINS_HOST_PORT:-8090}:8080"
+    volumes:
+      - jenkins_home:/var/jenkins_home
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./casc:/usr/share/jenkins/ref/casc:ro
+    environment:
+      CASC_JENKINS_CONFIG: /usr/share/jenkins/ref/casc
+      JENKINS_ADMIN_PASSWORD: ${JENKINS_ADMIN_PASSWORD:?JENKINS_ADMIN_PASSWORD manquant dans .env}
+      JENKINS_HOST_PORT: ${JENKINS_HOST_PORT:-8090}
+      REPO_URL: ${REPO_URL:-https://github.com/OussamaEchourfi/UrbanFlow-Smart-complet.git}
+      GITHUB_TOKEN: ${GITHUB_TOKEN:-}
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS -o /dev/null http://127.0.0.1:8080/login || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 120s
+
+volumes:
+  jenkins_home:

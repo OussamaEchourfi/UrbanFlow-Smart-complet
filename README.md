@@ -64,3 +64,14 @@ Application microservices de prévision de la vitesse du trafic routier à court
 - **Analyste (`ANALYSTE`)** : `analyste` / `analyste123`
 
 > **Note PostgreSQL :** le script `docker/postgres/init/01-init-schemas.sh` n'est exécuté qu'à la création initiale du volume `pgdata`. Pour le rejouer : `docker compose down -v`.
+
+## Intégration Continue (Jenkins)
+
+Le dépôt inclut une configuration Jenkins complète (JCasC + Job DSL + `Jenkinsfile` déclaratif) dans [jenkins/](jenkins/README.md) :
+
+1. Arrêter la pile locale (`docker compose down`) pour libérer les ressources.
+2. Démarrer Jenkins sur `http://localhost:8090` :
+   ```powershell
+   docker compose --env-file .env -f jenkins/docker-compose.yml -p urbanflow-jenkins up -d --build
+   ```
+3. Déclencher le job `urbanflow` (tests unitaires Maven/Vitest, construction et démarrage isolé via `docker-compose.ci.yml`, chargement PeMSD7, smoke/E2E, Newman, JMeter profil `ci`, scan de secrets et nettoyage complet).
