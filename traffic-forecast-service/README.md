@@ -52,7 +52,7 @@ Aucune transaction base de données n'est maintenue ouverte pendant les appels H
 
 Configurée sur le bean `InferenceClient` (sans auto-invocation) dans `application.yml` :
 - **Timeouts HTTP** : connexion `2 s` ; lecture `5 s` (`road-network`, `traffic-data`) et `10 s` (`ai-inference`).
-- **Retry `inference`** : `maxAttempts = 2`, `waitDuration = 300ms`, uniquement sur `InferenceTimeoutException` et `InferenceUnavailableException` (ne retente jamais sur `CallNotPermittedException`, `InferenceModelNotLoadedException`, `InferenceBadRequestException`).
+- **Retry `inference`** : `maxAttempts = 2`, `waitDuration = 300ms`, uniquement sur `InferenceUnavailableException` (connexion refusée, 5xx hors `MODEL_NOT_LOADED`). **`InferenceTimeoutException` est ignorée par le Retry** (un timeout signale un service déjà saturé : le retenter doublerait la charge ; il reste compté comme échec par le `CircuitBreaker`). Ne retente jamais sur `CallNotPermittedException`, `InferenceModelNotLoadedException` ou `InferenceBadRequestException`.
 - **CircuitBreaker `inference`** : fenêtre de `5` appels, `minimumNumberOfCalls = 3`, `failureRateThreshold = 50%`, `waitDurationInOpenState = 15s`, `permittedNumberOfCallsInHalfOpenState = 2`, transition automatique `OPEN -> HALF_OPEN` activée.
 
 ---

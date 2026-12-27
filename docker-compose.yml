@@ -29,6 +29,9 @@ services:
     restart: unless-stopped
     environment:
       MODELS_DIR: /app/models
+      INFERENCE_MAX_CONCURRENCY: ${INFERENCE_MAX_CONCURRENCY:-4}
+      TF_INTRA_OP_THREADS: ${TF_INTRA_OP_THREADS:-1}
+      TF_INTER_OP_THREADS: ${TF_INTER_OP_THREADS:-}
     expose:
       - "8000"
     volumes:

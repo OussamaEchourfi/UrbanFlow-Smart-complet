@@ -9,7 +9,9 @@ import com.urbanflow.trafficforecast.exception.InferenceTimeoutException;
 import com.urbanflow.trafficforecast.exception.InferenceUnavailableException;
 import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
 import io.github.resilience4j.retry.annotation.Retry;
+import java.io.InterruptedIOException;
 import java.net.SocketTimeoutException;
+import java.net.http.HttpTimeoutException;
 import java.util.List;
 import java.util.Locale;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -98,6 +100,12 @@ public class InferenceClient {
         } catch (InferenceUnavailableException ex) {
             throw ex;
         } catch (RestClientException ex) {
+            if (isReadTimeout(ex)) {
+                throw new InferenceTimeoutException(
+                        "Délai de lecture dépassé lors de l'appel à ai-inference.",
+                        ex
+                );
+            }
             throw new InferenceUnavailableException(
                     "Réponse illisible ou erreur de communication avec ai-inference : " + ex.getMessage(),
                     ex
@@ -121,13 +129,24 @@ public class InferenceClient {
 
     private static boolean isReadTimeout(Throwable throwable) {
         Throwable cur = throwable;
-        while (cur != null) {
+        int depth = 0;
+        while (cur != null && depth++ < 20) {
+            if (cur instanceof HttpTimeoutException) {
+                return true;
+            }
             if (cur instanceof SocketTimeoutException ste) {
                 String msg = ste.getMessage();
                 if (msg != null && msg.toLowerCase(Locale.ROOT).contains("connect timed out")) {
                     return false;
                 }
                 return true;
+            }
+            if (cur instanceof InterruptedIOException iioe) {
+                String msg = iioe.getMessage();
+                if (msg != null && msg.toLowerCase(Locale.ROOT).contains("timed out")
+                        && !msg.toLowerCase(Locale.ROOT).contains("connect")) {
+                    return true;
+                }
             }
             cur = cur.getCause();
         }

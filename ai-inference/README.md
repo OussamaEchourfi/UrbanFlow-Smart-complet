@@ -32,6 +32,30 @@ docker compose up -d --build ai-inference
 
 Variable d'environnement : `MODELS_DIR` (défaut : `/app/models` en conteneur, `./models` en local).
 
+## Concurrence et calibration CPU (`scripts/bench_ai_inference.py`)
+
+La couche REST protège `registry.predict` par un sémaphore borné (`INFERENCE_MAX_CONCURRENCY`, défaut Docker `4`) et permet de régler les pools de threads TensorFlow avant toute opération TF (`TF_INTRA_OP_THREADS`, défaut Docker `1` ; `TF_INTER_OP_THREADS`, vide = défaut TF). `latencyMs` conserve exactement son périmètre (sans le temps d'attente du sémaphore).
+
+### Calibration (machine Docker 4 CPU / 7,69 GiB RAM, 30 s par point)
+
+**Grille 1 — `INFERENCE_MAX_CONCURRENCY` × clients (threads TF par défaut)** :
+
+| `INFERENCE_MAX_CONCURRENCY` | `clients=1` (`pred/s`, p95) | `clients=4` (`pred/s`, p95) | `clients=8` (`pred/s`, p95) | Erreurs |
+|---:|---:|---:|---:|---:|
+| `1` | `5.23` (`367.7 ms`) | `4.89` (`1405.2 ms`) | `5.00` (`2520.5 ms`) | `0` |
+| `2` | `4.38` (`443.2 ms`) | `5.83` (`1341.5 ms`) | `6.09` (`2342.8 ms`) | `0` |
+| `4` | `4.77` (`394.7 ms`) | `6.13` (`1492.7 ms`) | **`6.13`** (`2455.4 ms`) | `0` |
+
+**Grille 2 — `TF_INTRA_OP_THREADS` à `clients=8` (`INFERENCE_MAX_CONCURRENCY=4`)** :
+
+| `TF_INTRA_OP_THREADS` | `pred/s` | `p50` (ms) | `p95` (ms) | Erreurs |
+|---:|---:|---:|---:|---:|
+| **`1`** | **`9.93`** | **`706.0`** | **`1457.3`** | **`0`** |
+| `2` | `7.43` | `939.8` | `2193.4` | `0` |
+| `4` | `6.09` | `1187.7` | `2353.7` | `0` |
+
+**Choix retenu** : `INFERENCE_MAX_CONCURRENCY=4` et `TF_INTRA_OP_THREADS=1` (maximise le débit à 8 clients à `9.93 pred/s`, +62 % vs défaut TF, avec `p95 = 1457.3 ms < 5 s` et `0` erreur). Sur de petits tenseurs `(1, 48, 50)`, limiter `intra_op` à `1` supprime la contention inter-threads tout en permettant à 4 inférences parallèles de saturer proprement les 4 cœurs.
+
 ## Contrat REST (Sprint 2)
 
 | Méthode | Chemin | Codes HTTP | Description |

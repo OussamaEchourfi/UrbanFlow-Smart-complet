@@ -89,9 +89,11 @@ resilience4j:
         max-attempts: 2
         wait-duration: 300ms
         retry-exceptions:
-          - com.urbanflow.trafficforecast.exception.InferenceTimeoutException
           - com.urbanflow.trafficforecast.exception.InferenceUnavailableException
+        # Un timeout signale un service saturé : le retenter double la charge.
+        # InferenceTimeoutException est donc ignorée par le Retry (elle reste comptée par le CircuitBreaker).
         ignore-exceptions:
+          - com.urbanflow.trafficforecast.exception.InferenceTimeoutException
           - io.github.resilience4j.circuitbreaker.CallNotPermittedException
           - com.urbanflow.trafficforecast.exception.InferenceModelNotLoadedException
           - com.urbanflow.trafficforecast.exception.InferenceBadRequestException

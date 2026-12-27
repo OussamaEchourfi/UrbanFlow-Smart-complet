@@ -6,6 +6,7 @@ os.environ.setdefault("TF_CPP_MIN_LOG_LEVEL", "2")
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import JSONResponse
 
+from .concurrency import InferenceConcurrencyLimiter, configure_tf_threading
 from .model_loader import InputValidationError, ModelNotLoadedError, ModelRegistry
 from .schemas import (
     HealthResponse,
@@ -17,10 +18,14 @@ from .schemas import (
 )
 
 registry = ModelRegistry()
+concurrency_limiter: InferenceConcurrencyLimiter | None = None
 
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
+    global concurrency_limiter
+    configure_tf_threading()
+    concurrency_limiter = InferenceConcurrencyLimiter()
     registry.load()
     yield
 
@@ -115,11 +120,19 @@ def predict(request: PredictRequest):
             },
         )
     try:
-        result = registry.predict(
-            model_name=request.model,
-            window=request.window,
-            adjacency=request.adjacency,
-        )
+        if concurrency_limiter is not None:
+            with concurrency_limiter.acquire():
+                result = registry.predict(
+                    model_name=request.model,
+                    window=request.window,
+                    adjacency=request.adjacency,
+                )
+        else:
+            result = registry.predict(
+                model_name=request.model,
+                window=request.window,
+                adjacency=request.adjacency,
+            )
     except ModelNotLoadedError as exc:
         raise HTTPException(
             status_code=503,
