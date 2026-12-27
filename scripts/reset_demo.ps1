@@ -45,7 +45,7 @@ COMMIT;
     $sqlCounts | & docker compose exec -T postgres sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
     if ($LASTEXITCODE -ne 0) { throw "Échec lecture compteurs après." }
 
-    $obsCountRaw = (& docker compose exec -T postgres sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" psql -tAc "SELECT count(*) FROM traffic_data.observation" -U "$POSTGRES_USER" -d "$POSTGRES_DB"').Trim()
+    $obsCountRaw = ("SELECT count(*) FROM traffic_data.observation;" | & docker compose exec -T postgres sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" psql -tA -U "$POSTGRES_USER" -d "$POSTGRES_DB"' | Out-String).Trim()
     if ([int]$obsCountRaw -ne 633600) {
         Write-Host "AVERTISSEMENT : traffic_data.observation contient $obsCountRaw lignes au lieu de 633600." -ForegroundColor Yellow
     } else {
