@@ -102,9 +102,9 @@ flowchart LR
 |---|---|
 | ![Comparaison modèles](capteur/images/4.png) | ![Historique](capteur/images/5.png) |
 
-| Administration (`/admin` — Imports CSV) |
-|---|
-| ![Administration](capteur/images/admin.png) |
+| Trafic & Itinéraire (`/traffic`) | Administration (`/admin` — Imports CSV) |
+|---|---|
+| ![Trafic et Itinéraire](capteur/images/Trafic%20.png) | ![Administration](capteur/images/admin.png) |
 
 ### Documentation API (Swagger / OpenAPI)
 
