@@ -14,6 +14,7 @@ export function Navbar() {
 
   const navLinks = [
     { href: "/", label: "Tableau de bord", show: true },
+    { href: "/traffic", label: "Trafic & Itinéraire", show: true },
     { href: "/predictions", label: "Historique", show: true },
     { href: "/admin", label: "Administration", show: user.role === "ADMIN" },
   ].filter((item) => item.show);
