@@ -52,7 +52,7 @@ Le système combine une architecture microservices en monorepo orchestrée par *
 ## 3. Architecture logicielle
 
 <div align="center">
-  <img src="capteur/Software%20Architecture.jpeg" alt="Architecture logicielle UrbanFlow Smart" width="820" />
+<img width="2688" height="1512" alt="Software Architecture" src="https://github.com/user-attachments/assets/4917c9d2-e70a-4038-a928-160fa3ac4a04" />
 </div>
 
 ### Flux d'appels inter-services
