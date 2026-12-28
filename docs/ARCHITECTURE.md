@@ -10,6 +10,7 @@
 | `traffic-data-service` | Spring Boot 3.4.5, Java 21, Flyway, Commons CSV | `8082` | `traffic_data` | Import CSV/JSON, validation métier, historique et fenêtres glissantes `48x50` |
 | `traffic-forecast-service` | Spring Boot 3.4.5, Java 21, Flyway, Resilience4j | `8083` | `forecast` | Orchestration de prévision, archivage (`SUCCESS`/`FAILED`), calcul `MAE`/`RMSE` |
 | `ai-inference` | FastAPI, TensorFlow 2.21.0, Keras 3.15.1 | `8000` | — | Inférence pure (`LSTM`, `GCN_LSTM`), normalisation/dé-normalisation par capteur |
+| `rabbitmq` | RabbitMQ 3.12 (`management-alpine`) | `5672` / `15672` | — | Bus d'événements asynchrone (`urbanflow.events` : `data.imported`, `forecast.*`) |
 | `postgres` | PostgreSQL 16 (`postgres:16-alpine`) | `5432` | `road_network`, `traffic_data`, `forecast` | Stockage isolé par schéma et rôle dédié |
 
 ---

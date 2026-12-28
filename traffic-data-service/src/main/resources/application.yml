@@ -30,6 +30,11 @@ spring:
   jackson:
     serialization:
       write-dates-as-timestamps: false
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USER:urbanflow_rabbit}
+    password: ${RABBITMQ_PASSWORD:}
 
 management:
   endpoints:
@@ -61,3 +66,5 @@ urbanflow:
     base-url: ${ROAD_NETWORK_URL:http://localhost:8081}
     connect-timeout-ms: ${ROAD_NETWORK_CONNECT_TIMEOUT_MS:2000}
     read-timeout-ms: ${ROAD_NETWORK_READ_TIMEOUT_MS:5000}
+  events:
+    enabled: ${RABBITMQ_EVENTS_ENABLED:false}

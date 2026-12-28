@@ -26,6 +26,11 @@ spring:
   jackson:
     serialization:
       write-dates-as-timestamps: false
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USER:urbanflow_rabbit}
+    password: ${RABBITMQ_PASSWORD:}
 
 management:
   endpoints:
@@ -64,6 +69,8 @@ urbanflow:
       base-url: ${AI_INFERENCE_URL:http://localhost:8000}
       connect-timeout-ms: ${AI_INFERENCE_CONNECT_TIMEOUT_MS:2000}
       read-timeout-ms: ${AI_INFERENCE_READ_TIMEOUT_MS:10000}
+  events:
+    enabled: ${RABBITMQ_EVENTS_ENABLED:false}
 
 resilience4j:
   circuitbreaker:

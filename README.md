@@ -68,6 +68,8 @@ flowchart LR
     TF -->|"GET /api/sensors/{id}"| RN
     TF -->|"GET /api/observations/window?size=48"| TD
     TF -->|"POST /predict (48x50 -> 3x50)"| AI["ai-inference (FastAPI + TF 2.21 :8000)"]
+    TD -.->|"AMQP: data.imported"| MQ(["RabbitMQ (:5672 / :15672)<br/>urbanflow.events"])
+    TF <-.->|"AMQP: forecast.* & data.*"| MQ
     RN --> PG[("PostgreSQL 16 :5432<br/>road_network | traffic_data | forecast")]
     TD --> PG
     TF --> PG

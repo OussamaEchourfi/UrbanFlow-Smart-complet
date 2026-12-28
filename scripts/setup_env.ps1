@@ -1,4 +1,4 @@
-﻿param(
+param(
     [switch]$Force
 )
 
@@ -81,6 +81,8 @@ $secrets = @{
     "ROAD_NETWORK_DB_PASSWORD"  = New-RandomHex -NumBytes 16
     "TRAFFIC_DATA_DB_PASSWORD"  = New-RandomHex -NumBytes 16
     "FORECAST_DB_PASSWORD"      = New-RandomHex -NumBytes 16
+    "RABBITMQ_USER"             = "urbanflow_rabbit"
+    "RABBITMQ_PASSWORD"         = New-RandomHex -NumBytes 16
     "JWT_SECRET"                = New-RandomHex -NumBytes 32
     "JENKINS_ADMIN_PASSWORD"    = New-RandomHex -NumBytes 12
     # Comptes de démonstration documentés (à ne jamais réutiliser en production)

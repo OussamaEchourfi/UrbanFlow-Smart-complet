@@ -24,6 +24,24 @@ services:
     networks:
       - urbanflow-net
 
+  rabbitmq:
+    image: rabbitmq:3.12-management-alpine
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-urbanflow_rabbit}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-change_me_rabbit}
+    expose:
+      - "5672"
+      - "15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    networks:
+      - urbanflow-net
+
   ai-inference:
     build: ./ai-inference
     restart: unless-stopped
@@ -81,12 +99,19 @@ services:
       DB_USER: ${TRAFFIC_DATA_DB_USER}
       DB_PASSWORD: ${TRAFFIC_DATA_DB_PASSWORD}
       ROAD_NETWORK_URL: http://road-network-service:8081
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: "5672"
+      RABBITMQ_USER: ${RABBITMQ_USER:-urbanflow_rabbit}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-change_me_rabbit}
+      RABBITMQ_EVENTS_ENABLED: "true"
     expose:
       - "8082"
     depends_on:
       postgres:
         condition: service_healthy
       road-network-service:
+        condition: service_healthy
+      rabbitmq:
         condition: service_healthy
     networks:
       - urbanflow-net
@@ -106,6 +131,11 @@ services:
       ROAD_NETWORK_URL: http://road-network-service:8081
       TRAFFIC_DATA_URL: http://traffic-data-service:8082
       AI_INFERENCE_URL: http://ai-inference:8000
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: "5672"
+      RABBITMQ_USER: ${RABBITMQ_USER:-urbanflow_rabbit}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-change_me_rabbit}
+      RABBITMQ_EVENTS_ENABLED: "true"
     expose:
       - "8083"
     depends_on:
@@ -116,6 +146,8 @@ services:
       traffic-data-service:
         condition: service_healthy
       ai-inference:
+        condition: service_healthy
+      rabbitmq:
         condition: service_healthy
     networks:
       - urbanflow-net

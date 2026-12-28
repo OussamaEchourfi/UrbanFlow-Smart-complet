@@ -3,6 +3,9 @@ package com.urbanflow.trafficdata.service;
 import com.urbanflow.trafficdata.client.RoadNetworkClient;
 import com.urbanflow.trafficdata.client.RoadNetworkClient.SensorStatus;
 import com.urbanflow.trafficdata.config.DataProperties;
+import com.urbanflow.trafficdata.event.DataImportEventPublisher;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Autowired;
 import com.urbanflow.trafficdata.dto.ImportRejectionResponse;
 import com.urbanflow.trafficdata.dto.ImportResponse;
 import com.urbanflow.trafficdata.dto.PageResponse;
@@ -62,6 +65,7 @@ public class ImportService {
     private final ImportRejectionRepository importRejectionRepository;
     private final ImportJobMapper importJobMapper;
     private final DataProperties dataProperties;
+    private final DataImportEventPublisher eventPublisher;
 
     public ImportService(
             ObservationFileParser fileParser,
@@ -73,6 +77,22 @@ public class ImportService {
             ImportRejectionRepository importRejectionRepository,
             ImportJobMapper importJobMapper,
             DataProperties dataProperties) {
+        this(fileParser, validator, roadNetworkClient, bulkWriter, jobTxService,
+                importJobRepository, importRejectionRepository, importJobMapper, dataProperties, null);
+    }
+
+    @Autowired
+    public ImportService(
+            ObservationFileParser fileParser,
+            ObservationValidator validator,
+            RoadNetworkClient roadNetworkClient,
+            ObservationBulkWriter bulkWriter,
+            ImportJobTxService jobTxService,
+            ImportJobRepository importJobRepository,
+            ImportRejectionRepository importRejectionRepository,
+            ImportJobMapper importJobMapper,
+            DataProperties dataProperties,
+            ObjectProvider<DataImportEventPublisher> eventPublisherProvider) {
         this.fileParser = fileParser;
         this.validator = validator;
         this.roadNetworkClient = roadNetworkClient;
@@ -82,6 +102,7 @@ public class ImportService {
         this.importRejectionRepository = importRejectionRepository;
         this.importJobMapper = importJobMapper;
         this.dataProperties = dataProperties;
+        this.eventPublisher = eventPublisherProvider != null ? eventPublisherProvider.getIfAvailable() : null;
     }
 
     public ImportResponse importObservations(MultipartFile file, String rawFormat) {
@@ -160,6 +181,9 @@ public class ImportService {
                     acc.importedRows,
                     acc.rejectedRows
             );
+            if (eventPublisher != null) {
+                eventPublisher.publishImportCompleted(completed);
+            }
             return importJobMapper.toResponse(completed);
         } catch (RuntimeException ex) {
             if (acc.jobCreated) {

@@ -7,6 +7,9 @@ import com.urbanflow.trafficforecast.client.TrafficDataClient;
 import com.urbanflow.trafficforecast.client.TrafficDataClient.SummaryDto;
 import com.urbanflow.trafficforecast.client.TrafficDataClient.WindowDto;
 import com.urbanflow.trafficforecast.config.ForecastProperties;
+import com.urbanflow.trafficforecast.event.ForecastEventPublisher;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Autowired;
 import com.urbanflow.trafficforecast.dto.PageResponse;
 import com.urbanflow.trafficforecast.dto.PredictionRequest;
 import com.urbanflow.trafficforecast.dto.PredictionResponse;
@@ -58,6 +61,7 @@ public class PredictionService {
     private final PredictionArchiveService archiveService;
     private final PredictionMapper predictionMapper;
     private final ForecastProperties forecastProperties;
+    private final ForecastEventPublisher eventPublisher;
 
     public PredictionService(
             RoadNetworkClient roadNetworkClient,
@@ -66,12 +70,26 @@ public class PredictionService {
             PredictionArchiveService archiveService,
             PredictionMapper predictionMapper,
             ForecastProperties forecastProperties) {
+        this(roadNetworkClient, trafficDataClient, inferenceClient, archiveService,
+                predictionMapper, forecastProperties, null);
+    }
+
+    @Autowired
+    public PredictionService(
+            RoadNetworkClient roadNetworkClient,
+            TrafficDataClient trafficDataClient,
+            InferenceClient inferenceClient,
+            PredictionArchiveService archiveService,
+            PredictionMapper predictionMapper,
+            ForecastProperties forecastProperties,
+            ObjectProvider<ForecastEventPublisher> eventPublisherProvider) {
         this.roadNetworkClient = roadNetworkClient;
         this.trafficDataClient = trafficDataClient;
         this.inferenceClient = inferenceClient;
         this.archiveService = archiveService;
         this.predictionMapper = predictionMapper;
         this.forecastProperties = forecastProperties;
+        this.eventPublisher = eventPublisherProvider != null ? eventPublisherProvider.getIfAvailable() : null;
     }
 
     public PredictionResponse createPrediction(PredictionRequest request, String authUserHeader) {
@@ -175,6 +193,9 @@ public class PredictionService {
                     requestedBy,
                     points
             );
+            if (eventPublisher != null) {
+                eventPublisher.publishForecastOutcome(saved);
+            }
             return predictionMapper.toResponse(saved);
         } catch (InferenceTimeoutException ex) {
             throw archiveAndBuild503(
@@ -300,6 +321,9 @@ public class PredictionService {
                 errorCode,
                 requestedBy
         );
+        if (eventPublisher != null) {
+            eventPublisher.publishForecastOutcome(failed);
+        }
         return new ServiceUnavailableException(
                 errorCode,
                 "Échec d'inférence IA (" + errorCode + ") — prévision archivée id=" + failed.getId()
